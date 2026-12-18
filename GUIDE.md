@@ -6,14 +6,14 @@ Vigtigt: Selve opdateringskoden skal være installeret én gang. Sider, der kør
 
 ## 1. Opret repo og læg koden op
 
-Opret et **privat** repo på GitHub, fx `dit-brugernavn/wp-message`, og push indholdet af denne mappe til `main`.
+Opret et **privat** repo på GitHub under organisationen Bureauet-A-S: `Bureauet-A-S/wp-servicemessage`, og push indholdet af denne mappe til `main`.
 
 ```bash
 git init
 git branch -M main
 git add .
 git commit -m "Servicebesked 1.2.0"
-git remote add origin git@github.com:DIT-BRUGERNAVN/wp-message.git
+git remote add origin git@github.com:Bureauet-A-S/wp-servicemessage.git
 git push -u origin main
 ```
 
@@ -21,7 +21,7 @@ git push -u origin main
 
 GitHub → **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**:
 
-- **Repository access:** Only select repositories → vælg `wp-message`
+- **Repository access:** Only select repositories → vælg `Bureauet-A-S/wp-servicemessage`
 - **Permissions:** Contents → **Read-only**
 - Kopiér tokenet (`github_pat_...`). Det vises kun én gang.
 
@@ -30,7 +30,7 @@ Tokenet skal aldrig i git. Vælg én af disse to måder at give WordPress det:
 ### Anbefalet: wp-config.php
 
 ```php
-define( 'WPM_GITHUB_REPO', 'DIT-BRUGERNAVN/wp-message' );
+define( 'WPM_GITHUB_REPO', 'Bureauet-A-S/wp-servicemessage' );
 define( 'WPM_GITHUB_TOKEN', 'github_pat_DIT_TOKEN' );
 ```
 

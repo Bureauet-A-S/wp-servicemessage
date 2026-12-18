@@ -99,8 +99,8 @@
                         <p class="wpm-help"><code><?php echo esc_html( '' !== $github_repo ? $github_repo : 'Ikke sat' ); ?></code></p>
                         <p class="wpm-help">Styres af <code>WPM_GITHUB_REPO</code> i <code>wp-config.php</code>.</p>
                     <?php else : ?>
-                        <input class="wpm-input wpm-mono" id="wpm-github-repo" name="wpm_github_repo" value="<?php echo esc_attr( $github_repo ); ?>" placeholder="brugernavn/wp-message" spellcheck="false">
-                        <p class="wpm-help">Skriv som <code>brugernavn/reponavn</code>, fx <code>pnt/wp-message</code>.</p>
+                        <input class="wpm-input wpm-mono" id="wpm-github-repo" name="wpm_github_repo" value="<?php echo esc_attr( $github_repo ); ?>" placeholder="organisation/wp-servicemessage" spellcheck="false">
+                        <p class="wpm-help">Skriv som <code>organisation/reponavn</code>, fx <code>Bureauet-A-S/wp-servicemessage</code>.</p>
                     <?php endif; ?>
                 </div>
                 <div>
