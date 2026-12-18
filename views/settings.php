@@ -5,7 +5,7 @@
         <span class="wpsm-status <?php echo $has_key ? 'wpsm-status-ready' : ''; ?>"><span aria-hidden="true">●</span> <?php echo $has_key ? 'Endpoint klar' : 'Endpoint ikke aktiveret'; ?></span>
     </div>
     <?php
-    $statuses = array( 'saved' => 'Servicebeskeden er gemt.', 'key_saved' => 'Servicenøglen er gemt. En eventuel tidligere nøgle virker ikke længere.', 'disabled' => 'Endpointet er deaktiveret. Servicebeskeden er bevaret.', 'defaults_saved' => 'Standardbeskeden er gemt og bruges ved næste service. Den aktuelle besked er uændret.', 'deleted' => 'Den aktuelle servicebesked og servicedato er slettet. Din nøgle, dit firmanavn og din standardbesked er bevaret.', 'github_saved' => 'Opdateringsnøglen er gemt. WordPress henter nye versioner fra GitHub ved næste opdateringstjek.' );
+    $statuses = array( 'saved' => 'Servicebeskeden er gemt.', 'key_saved' => 'Servicenøglen er gemt. En eventuel tidligere nøgle virker ikke længere.', 'disabled' => 'Endpointet er deaktiveret. Servicebeskeden er bevaret.', 'defaults_saved' => 'Standardbeskeden er gemt og bruges ved næste service. Den aktuelle besked er uændret.', 'deleted' => 'Den aktuelle servicebesked og servicedato er slettet. Din nøgle, dit firmanavn og din standardbesked er bevaret.', 'github_saved' => 'Opdateringsnøglen er gemt. WordPress henter nye versioner fra GitHub ved næste opdateringstjek.', 'auto_saved' => 'Auto-opdatering er opdateret.' );
     $status = isset( $_GET['wpsm_status'] ) && is_string( $_GET['wpsm_status'] ) ? sanitize_key( $_GET['wpsm_status'] ) : '';
     if ( isset( $statuses[ $status ] ) ) : ?>
         <div class="notice notice-success is-dismissible"><p><?php echo esc_html( $statuses[ $status ] ); ?></p></div>
@@ -115,7 +115,23 @@
             <?php elseif ( ! $github_has_token && ! $github_token_locked ) : ?>
                 <p class="wpsm-help">Indsæt en opdateringsnøgle for at aktivere automatiske opdateringer.</p>
             <?php endif; ?>
+            <?php if ( $github_last_checked ) : ?>
+                <p class="wpsm-help">Sidst tjekket: <?php echo esc_html( wp_date( trim( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ) ), $github_last_checked ) ); ?></p>
+            <?php endif; ?>
         </form>
+        <div class="wpsm-auto-update">
+            <?php if ( $auto_updates_available ) : ?>
+                <p class="wpsm-help">Auto-opdatering er <strong><?php echo $auto_update_on ? 'slået til' : 'slået fra'; ?></strong>.<?php echo ( ! $github_has_token && ! $github_token_locked ) ? ' Indsæt først en opdateringsnøgle.' : ''; ?></p>
+                <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+                    <input type="hidden" name="action" value="wpsm_toggle_autoupdate">
+                    <input type="hidden" name="wpsm_auto_action" value="<?php echo $auto_update_on ? 'disable' : 'enable'; ?>">
+                    <?php wp_nonce_field( 'wpsm_toggle_autoupdate' ); ?>
+                    <button type="submit" class="button wpsm-secondary"><?php echo $auto_update_on ? 'Slå auto-opdatering fra' : 'Slå auto-opdatering til'; ?></button>
+                </form>
+            <?php else : ?>
+                <p class="wpsm-help">Auto-opdatering er deaktiveret på denne WordPress-side.</p>
+            <?php endif; ?>
+        </div>
     </section>
     <p class="wpsm-page-footer">WP Service Message <span>·</span> Kun i administrationen <span>·</span> Ingen e-mails <span>·</span> Ingen eksterne tjenester</p>
 </div>

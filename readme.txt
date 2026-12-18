@@ -4,7 +4,7 @@ Tags: maintenance, admin notice, service
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.2.6
+Stable tag: 1.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -36,6 +36,13 @@ Udviklet af Per Nielsen Tikær · https://bureauet.dk/ · pet@johnsen.dk
 4. Gem din servicenøgle og den første servicebesked.
 
 == Changelog ==
+
+= 1.3.0 =
+* Auto-opdatering kan slås til og fra direkte under Opdateringsnøgle, og sidst tjekket vises.
+* Advarsel i admin, hvis det gamle wp-message-plugin stadig er aktivt eller ligger i plugins-mappen.
+* Ny CI-workflow med PHP-lint på PHP 7.4–8.4 og automatisk kontrol af versionsdata.
+* Versionskrav og testet WordPress-version samlet i konstanter og kontrolleret af CI.
+* Release-zip får en SHA-256-checksum, og opdateringen afvises, hvis checksummen ikke stemmer.
 
 = 1.2.6 =
 * Skærmskud-fanebladet er fjernet fra plugin-info.

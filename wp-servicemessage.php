@@ -2,7 +2,7 @@
 /**
  * Plugin Name: WP Service Message
  * Description: En personlig servicebesked i WordPress med dato for seneste vedligeholdelse og et nøglebeskyttet REST-endpoint.
- * Version: 1.2.6
+ * Version: 1.3.0
  * Requires at least: 6.2
  * Requires PHP: 7.4
  * Author: Per Nielsen Tikær
@@ -14,7 +14,10 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'WPSM_VERSION', '1.2.6' );
+define( 'WPSM_VERSION', '1.3.0' );
+define( 'WPSM_REQUIRES_WP', '6.2' );
+define( 'WPSM_REQUIRES_PHP', '7.4' );
+define( 'WPSM_TESTED_WP', '7.2' );
 define( 'WPSM_FILE', __FILE__ );
 
 require_once __DIR__ . '/includes/class-service-message.php';

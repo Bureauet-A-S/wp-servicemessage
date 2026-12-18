@@ -16,12 +16,14 @@ final class WPSM_Admin {
         add_action( 'admin_enqueue_scripts', array( $this, 'assets' ) );
         add_action( 'admin_notices', array( $this, 'notice' ) );
         add_action( 'admin_notices', array( $this, 'version_mismatch_notice' ) );
+        add_action( 'admin_notices', array( $this, 'legacy_plugin_notice' ) );
         add_action( 'wp_ajax_wpsm_dismiss', array( $this, 'dismiss' ) );
         add_action( 'admin_post_wpsm_save_service', array( $this, 'save_service' ) );
         add_action( 'admin_post_wpsm_save_defaults', array( $this, 'save_defaults' ) );
         add_action( 'admin_post_wpsm_delete_service', array( $this, 'delete_service' ) );
         add_action( 'admin_post_wpsm_save_key', array( $this, 'save_key' ) );
         add_action( 'admin_post_wpsm_save_github', array( $this, 'save_github' ) );
+        add_action( 'admin_post_wpsm_toggle_autoupdate', array( $this, 'toggle_autoupdate' ) );
         add_filter( 'plugin_action_links_' . plugin_basename( WPSM_FILE ), array( $this, 'plugin_links' ) );
     }
 
@@ -72,6 +74,31 @@ final class WPSM_Admin {
             esc_html( $file_version ),
             esc_html( WPSM_VERSION )
         ) . '</p></div>';
+    }
+
+    public function legacy_plugin_notice() {
+        if ( is_network_admin() || ! current_user_can( 'activate_plugins' ) ) {
+            return;
+        }
+        if ( ! function_exists( 'is_plugin_active' ) ) {
+            require_once ABSPATH . 'wp-admin/includes/plugin.php';
+        }
+        $legacy = 'wp-message/wp-message.php';
+        $active = is_plugin_active( $legacy );
+        $exists = file_exists( WP_PLUGIN_DIR . '/' . $legacy );
+        if ( ! $active && ! $exists ) {
+            return;
+        }
+        echo '<div class="notice notice-warning"><p>';
+        if ( $active ) {
+            echo esc_html__( 'Det gamle Servicebesked-plugin (wp-message) er stadig aktivt. Deaktivér og slet det, så kun WP Service Message er aktiv.', 'wp-servicemessage' );
+            $url = wp_nonce_url( admin_url( 'plugins.php?action=deactivate&plugin=' . rawurlencode( $legacy ) ), 'deactivate-plugin_' . $legacy );
+            echo ' <a href="' . esc_url( $url ) . '">' . esc_html__( 'Deaktivér gammelt plugin', 'wp-servicemessage' ) . '</a>';
+        } else {
+            echo esc_html__( 'Den gamle wp-message-mappe ligger stadig i plugins-mappen. Den kan slettes, da indstillingerne er overført til WP Service Message.', 'wp-servicemessage' );
+            echo ' <a href="' . esc_url( admin_url( 'plugins.php' ) ) . '">' . esc_html__( 'Gå til Plugins', 'wp-servicemessage' ) . '</a>';
+        }
+        echo '</p></div>';
     }
 
     public function card( $record, $dismissible = false ) {
@@ -125,6 +152,12 @@ final class WPSM_Admin {
         $github_release = null;
         $github_changelog = '';
         $github_error = '';
+        $github_last_checked = $this->updater->last_checked();
+        if ( ! function_exists( 'wp_is_auto_update_enabled_for_type' ) ) {
+            require_once ABSPATH . 'wp-admin/includes/update.php';
+        }
+        $auto_updates_available = function_exists( 'wp_is_auto_update_enabled_for_type' ) && wp_is_auto_update_enabled_for_type( 'plugin' );
+        $auto_update_on = in_array( plugin_basename( WPSM_FILE ), (array) get_site_option( 'auto_update_plugins', array() ), true );
         $github_is_default_repo = ! $github_repo_locked && WPSM_GitHub_Updater::DEFAULT_REPO === $github_repo;
         if ( '' !== $github_repo && ( $github_has_token || ! $github_is_default_repo || $github_token_locked ) ) {
             $release = $this->updater->latest_release();
@@ -259,5 +292,26 @@ final class WPSM_Admin {
         delete_site_transient( WPSM_GitHub_Updater::CACHE_KEY );
         delete_site_transient( 'update_plugins' );
         $this->redirect( 'github_saved' );
+    }
+
+    public function toggle_autoupdate() {
+        $this->guard( 'wpsm_toggle_autoupdate' );
+        if ( ! function_exists( 'wp_is_auto_update_enabled_for_type' ) ) {
+            require_once ABSPATH . 'wp-admin/includes/update.php';
+        }
+        if ( ! function_exists( 'wp_is_auto_update_enabled_for_type' ) || ! wp_is_auto_update_enabled_for_type( 'plugin' ) ) {
+            $this->fail( __( 'Auto-opdatering er deaktiveret på denne WordPress-side.', 'wp-servicemessage' ) );
+        }
+        $plugin = plugin_basename( WPSM_FILE );
+        $auto = array_values( (array) get_site_option( 'auto_update_plugins', array() ) );
+        if ( 'enable' === $this->posted_text( 'wpsm_auto_action' ) ) {
+            if ( ! in_array( $plugin, $auto, true ) ) {
+                $auto[] = $plugin;
+            }
+        } else {
+            $auto = array_values( array_diff( $auto, array( $plugin ) ) );
+        }
+        update_site_option( 'auto_update_plugins', $auto );
+        $this->redirect( 'auto_saved' );
     }
 }

@@ -8,7 +8,6 @@ final class WPSM_GitHub_Updater {
     const TOKEN_OPTION = 'wpsm_github_token';
     const CACHE_KEY = 'wpsm_github_release';
     const CACHE_TTL = 21600; // 6 hours.
-    const TESTED_UP_TO = '7.2';
 
     private $plugin;
     private $folder;
@@ -72,6 +71,19 @@ final class WPSM_GitHub_Updater {
         return trim( (string) get_option( self::TOKEN_OPTION, '' ) );
     }
 
+    public function last_checked() {
+        $cached = get_site_transient( self::CACHE_KEY );
+        if ( ! is_array( $cached ) || empty( $cached['checked_at'] ) || empty( $cached['repo'] ) || ! isset( $cached['token'], $cached['release'] ) ) {
+            return 0;
+        }
+        $token = $this->token();
+        $token_key = '' === $token ? '' : hash( 'sha256', $token );
+        if ( $cached['repo'] !== $this->repo() || $cached['token'] !== $token_key ) {
+            return 0;
+        }
+        return (int) $cached['checked_at'];
+    }
+
     public function has_config_repo() {
         return defined( 'WPSM_GITHUB_REPO' ) || defined( 'WPM_GITHUB_REPO' );
     }
@@ -120,9 +132,10 @@ final class WPSM_GitHub_Updater {
         $result = $this->parse_release( $response );
         $ttl = is_wp_error( $result ) ? 15 * MINUTE_IN_SECONDS : self::CACHE_TTL;
         set_site_transient( self::CACHE_KEY, array(
-            'repo'    => $repo,
-            'token'   => $token_key,
-            'release' => $result,
+            'repo'       => $repo,
+            'token'      => $token_key,
+            'release'    => $result,
+            'checked_at' => time(),
         ), $ttl );
         return $result;
     }
@@ -157,8 +170,10 @@ final class WPSM_GitHub_Updater {
             return new WP_Error( 'wpsm_github_version', __( 'Release-tagget ser ikke ud som en version, fx v1.2.0.', 'wp-servicemessage' ) );
         }
         $package = '';
+        $sha256 = '';
         if ( ! empty( $data['assets'] ) && is_array( $data['assets'] ) ) {
             $fallback = '';
+            $fallback_sha256 = '';
             foreach ( $data['assets'] as $asset ) {
                 if ( ! is_array( $asset ) || empty( $asset['name'] ) || empty( $asset['url'] ) || ! is_string( $asset['name'] ) ) {
                     continue;
@@ -171,16 +186,20 @@ final class WPSM_GitHub_Updater {
                 if ( '' === $url ) {
                     continue;
                 }
+                $digest = $this->asset_digest( $asset );
                 if ( strtolower( $this->slug . '.zip' ) === $name || strtolower( $this->folder . '.zip' ) === $name ) {
                     $package = $url;
+                    $sha256 = $digest;
                     break;
                 }
                 if ( '' === $fallback ) {
                     $fallback = $url;
+                    $fallback_sha256 = $digest;
                 }
             }
             if ( '' === $package ) {
                 $package = $fallback;
+                $sha256 = $fallback_sha256;
             }
         }
         if ( '' === $package && ! empty( $data['zipball_url'] ) ) {
@@ -193,10 +212,21 @@ final class WPSM_GitHub_Updater {
             'version'      => $version,
             'tag'          => $tag,
             'package'      => $package,
+            'sha256'       => $sha256,
             'html_url'     => isset( $data['html_url'] ) && is_string( $data['html_url'] ) ? $data['html_url'] : '',
             'notes'        => isset( $data['body'] ) && is_string( $data['body'] ) ? $data['body'] : '',
             'published_at' => isset( $data['published_at'] ) && is_string( $data['published_at'] ) ? $data['published_at'] : '',
         );
+    }
+
+    private function asset_digest( $asset ) {
+        if ( ! isset( $asset['digest'] ) || ! is_string( $asset['digest'] ) ) {
+            return '';
+        }
+        if ( preg_match( '/\Asha256:([a-fA-F0-9]{64})\z/', trim( $asset['digest'] ), $match ) ) {
+            return strtolower( $match[1] );
+        }
+        return '';
     }
 
     public function check_for_update( $transient ) {
@@ -231,9 +261,9 @@ final class WPSM_GitHub_Updater {
             'new_version'  => $release['version'],
             'url'          => $release['html_url'],
             'package'      => $release['package'],
-            'requires'     => '6.2',
-            'tested'       => self::TESTED_UP_TO,
-            'requires_php' => '7.4',
+            'requires'     => WPSM_REQUIRES_WP,
+            'tested'       => WPSM_TESTED_WP,
+            'requires_php' => WPSM_REQUIRES_PHP,
         );
         unset( $transient->no_update[ $this->plugin ] );
         return $transient;
@@ -332,9 +362,9 @@ final class WPSM_GitHub_Updater {
             'homepage'          => 'https://bureauet.dk/',
             'download_link'     => $release['package'],
             'short_description' => __( 'Personlig servicebesked i WordPress-administrationen.', 'wp-servicemessage' ),
-            'requires'          => '6.2',
-            'tested'            => self::TESTED_UP_TO,
-            'requires_php'      => '7.4',
+            'requires'          => WPSM_REQUIRES_WP,
+            'tested'            => WPSM_TESTED_WP,
+            'requires_php'      => WPSM_REQUIRES_PHP,
             'last_updated'      => $release['published_at'],
             'external'          => true,
             'banners'           => array(
@@ -440,6 +470,12 @@ final class WPSM_GitHub_Updater {
         }
         if ( ! is_string( $body ) || strlen( $body ) < 4 || 'PK' !== substr( $body, 0, 2 ) ) {
             return new WP_Error( 'wpsm_download_invalid', __( 'GitHub returnerede ikke en gyldig zip-fil.', 'wp-servicemessage' ) );
+        }
+        $release = $this->latest_release();
+        if ( is_array( $release ) && ! empty( $release['sha256'] ) && isset( $release['package'] ) && $release['package'] === $package ) {
+            if ( ! hash_equals( $release['sha256'], hash( 'sha256', $body ) ) ) {
+                return new WP_Error( 'wpsm_checksum', __( 'Opdateringen blev afvist, fordi SHA-256-checksummen ikke stemte med GitHub-releasen.', 'wp-servicemessage' ) );
+            }
         }
         $temp = wp_tempnam( 'wp-servicemessage-update.zip' );
         if ( ! $temp ) {

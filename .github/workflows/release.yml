@@ -13,11 +13,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Verify version matches tag
         run: |
           set -euo pipefail
+          python3 .github/scripts/check-versions.py
           VERSION=$(grep -m1 '^[[:space:]]*\*[[:space:]]*Version:' wp-servicemessage.php | sed -E 's/.*Version:[[:space:]]*([0-9A-Za-z._-]+).*/\1/')
           TAG="${GITHUB_REF_NAME#v}"
           if [ -z "$VERSION" ] || [ "$VERSION" != "$TAG" ]; then
@@ -42,6 +43,9 @@ jobs:
           cd build
           zip -r ../wp-servicemessage.zip wp-servicemessage
 
+      - name: Generate SHA-256 checksum
+        run: sha256sum wp-servicemessage.zip > wp-servicemessage.zip.sha256
+
       - name: Create GitHub release with plugin zip
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -57,6 +61,6 @@ jobs:
           if [ ! -s "$NOTES_FILE" ]; then
             printf '* Release %s\n' "$VERSION" > "$NOTES_FILE"
           fi
-          gh release create "$GITHUB_REF_NAME" wp-servicemessage.zip \
+          gh release create "$GITHUB_REF_NAME" wp-servicemessage.zip wp-servicemessage.zip.sha256 \
             --title "WP Service Message ${GITHUB_REF_NAME}" \
             --notes-file "$NOTES_FILE"
