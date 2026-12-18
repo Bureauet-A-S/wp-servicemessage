@@ -6,6 +6,8 @@
  * Requires at least: 6.2
  * Requires PHP: 7.4
  * Author: Per Nielsen Tikær
+ * Author URI: https://bureauet.dk/
+ * Plugin URI: https://bureauet.dk/
  * License: GPL-2.0-or-later
  * Text Domain: wp-servicemessage
  */

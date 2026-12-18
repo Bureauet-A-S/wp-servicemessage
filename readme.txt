@@ -25,6 +25,8 @@ Kræver HTTPS (undtagen WP_ENVIRONMENT_TYPE=local). Ingen e-mails, eksterne tjen
 
 Pluginet kan opdatere sig selv fra et offentligt eller privat GitHub-repo via GitHub-releases. Angiv repo og et fine-grained token med Contents: Read under Indstillinger > WP Service Message, eller definér WPSM_GITHUB_REPO og WPSM_GITHUB_TOKEN i wp-config.php. De gamle WPM_GITHUB_REPO og WPM_GITHUB_TOKEN virker også.
 
+Udviklet af Per Nielsen Tikær · https://bureauet.dk/ · pet@johnsen.dk
+
 == Installation ==
 
 1. Upload zip-filen under Plugins > Tilføj nyt plugin > Upload plugin.

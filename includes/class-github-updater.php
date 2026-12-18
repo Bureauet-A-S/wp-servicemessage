@@ -223,9 +223,7 @@ final class WPSM_GitHub_Updater {
             return $result;
         }
         $description = '<p>' . esc_html__( 'WP Service Message henter opdateringer fra GitHub. Nye versioner publiceres som releases i repoet.', 'wp-servicemessage' ) . '</p>';
-        if ( '' !== $release['html_url'] ) {
-            $description .= '<p><a href="' . esc_url( $release['html_url'] ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Se release på GitHub', 'wp-servicemessage' ) . '</a></p>';
-        }
+        $description .= '<p>' . esc_html__( 'Udviklet af', 'wp-servicemessage' ) . ' <a href="https://bureauet.dk/" target="_blank" rel="noopener noreferrer">Per Nielsen Tikær</a> · <a href="https://bureauet.dk/" target="_blank" rel="noopener noreferrer">bureauet.dk</a> · <a href="mailto:pet@johnsen.dk">pet@johnsen.dk</a></p>';
         $changelog = '' !== $release['notes']
             ? wpautop( esc_html( $release['notes'] ) )
             : '<p>' . esc_html__( 'Ingen release-noter.', 'wp-servicemessage' ) . '</p>';
@@ -233,8 +231,8 @@ final class WPSM_GitHub_Updater {
             'name'              => __( 'WP Service Message', 'wp-servicemessage' ),
             'slug'              => $this->folder,
             'version'           => $release['version'],
-            'author'            => 'Per Nielsen Tikær',
-            'homepage'          => $release['html_url'],
+            'author'            => '<a href="https://bureauet.dk/">Per Nielsen Tikær</a>',
+            'homepage'          => 'https://bureauet.dk/',
             'download_link'     => $release['package'],
             'short_description' => __( 'Personlig servicebesked i WordPress-administrationen.', 'wp-servicemessage' ),
             'requires'          => '6.2',
