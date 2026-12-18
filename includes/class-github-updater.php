@@ -185,7 +185,12 @@ final class WPSM_GitHub_Updater {
         if ( ! isset( $transient->no_update ) || ! is_array( $transient->no_update ) ) {
             $transient->no_update = array();
         }
+        // Never keep an outdated update entry from an earlier check.
+        unset( $transient->response[ $this->plugin ] );
         if ( '' === $this->repo() ) {
+            return $transient;
+        }
+        if ( self::DEFAULT_REPO === $this->repo() && '' === $this->token() ) {
             return $transient;
         }
         $force = isset( $_GET['force-check'] ) && current_user_can( 'update_plugins' );
@@ -193,8 +198,7 @@ final class WPSM_GitHub_Updater {
         if ( is_wp_error( $release ) ) {
             return $transient;
         }
-        if ( version_compare( $release['version'], WPSM_VERSION, '<=' ) ) {
-            unset( $transient->response[ $this->plugin ] );
+        if ( version_compare( $release['version'], $this->installed_version(), '<=' ) ) {
             return $transient;
         }
         $transient->response[ $this->plugin ] = (object) array(
@@ -208,6 +212,19 @@ final class WPSM_GitHub_Updater {
         );
         unset( $transient->no_update[ $this->plugin ] );
         return $transient;
+    }
+
+    private function installed_version() {
+        // Read the plugin header from disk so a stale PHP OPcache cannot trigger
+        // the same update again after the files have been replaced.
+        $file = WP_PLUGIN_DIR . '/' . $this->plugin;
+        if ( is_readable( $file ) ) {
+            $data = get_file_data( $file, array( 'Version' => 'Version' ) );
+            if ( ! empty( $data['Version'] ) && is_string( $data['Version'] ) ) {
+                return $data['Version'];
+            }
+        }
+        return WPSM_VERSION;
     }
 
     public function plugin_info( $result, $action, $args ) {

@@ -47,16 +47,16 @@ Du kan også overskrive repoet med `define( 'WPSM_GITHUB_REPO', 'Bureauet-A-S/wp
 
 ## 3. Publicér en ny version
 
-1. Opdatér `Version:` i `wp-servicemessage.php` og `WPSM_VERSION` til fx `1.2.3`.
+1. Opdatér `Version:` i `wp-servicemessage.php` og `WPSM_VERSION` til fx `1.2.4`.
 2. Opdatér `Stable tag` og tilføj ændringerne i `readme.txt`.
 3. Commit, lav et tag og push tagget:
 
 ```bash
 git add .
 git commit -m "Version 1.2.2"
-git tag v1.2.3
+git tag v1.2.4
 git push
-git push origin v1.2.3
+git push origin v1.2.4
 ```
 
 Når tagget pushes, kører workflowen `.github/workflows/release.yml` automatisk:
@@ -75,7 +75,7 @@ På WordPress-siden: **Dashboard → Opdateringer → Tjek igen** (eller linket 
 
 WordPress sammenligner releasen med den installerede version og viser en alm. opdatering, når release-versionen er højere. Pluginet bruger samme opdateringsmekanisme som WordPress.org, så både manuel opdatering og auto-opdatering virker.
 
-Ved første opsætning: Installér 1.2.1 manuelt på siden (også selvom den kører den gamle 1.1.5), og tag derefter fx `v1.2.3` for at teste, at WordPress finder opdateringen.
+Ved første opsætning: Installér 1.2.1 manuelt på siden (også selvom den kører den gamle 1.1.5), og tag derefter fx `v1.2.4` for at teste, at WordPress finder opdateringen.
 
 ## Fejlfinding
 
