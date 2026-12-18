@@ -3,7 +3,7 @@ Contributors: pernielsentikaer
 Tags: maintenance, admin notice, service
 Requires at least: 6.2
 Requires PHP: 7.4
-Stable tag: 1.2.1
+Stable tag: 1.2.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -35,6 +35,9 @@ Udviklet af Per Nielsen Tikær · https://bureauet.dk/ · pet@johnsen.dk
 4. Gem din servicenøgle og den første servicebesked.
 
 == Changelog ==
+
+= 1.2.2 =
+* Viser tydeligt i indstillingerne, at opdateringer leveres som GitHub Releases fra det valgte repo.
 
 = 1.2.1 =
 * GitHub-token sættes nu som en enkelt opdateringsnøgle under Indstillinger > WP Service Message.

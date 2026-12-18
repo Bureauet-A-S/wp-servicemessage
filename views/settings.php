@@ -103,6 +103,7 @@
                 <?php endif; ?>
             <?php endif; ?>
             <p class="wpsm-help">Repo: <code><?php echo esc_html( $github_repo ); ?></code><?php echo $github_repo_locked ? ' (styres af <code>WPSM_GITHUB_REPO</code> i <code>wp-config.php</code>)' : ''; ?></p>
+            <p class="wpsm-help">Opdateringer leveres som GitHub Releases fra <code>github.com/<?php echo esc_html( $github_repo ); ?></code>.</p>
             <div class="wpsm-key-buttons"><button type="submit" class="button wpsm-secondary">Gem opdateringsnøgle</button><a class="wpsm-text-button" href="<?php echo esc_url( admin_url( 'update-core.php?force-check=1' ) ); ?>">Tjek for opdateringer <span aria-hidden="true">↗</span></a></div>
             <?php if ( '' !== $github_error ) : ?>
                 <p class="wpsm-help wpsm-github-error"><strong>Kunne ikke hente release:</strong> <?php echo esc_html( $github_error ); ?></p>
