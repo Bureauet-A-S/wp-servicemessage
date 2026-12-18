@@ -1,11 +1,9 @@
 <?php
-/** Automatic updates from a public or private GitHub repository. */
+/** Automatic updates from the public GitHub repository. */
 defined( 'ABSPATH' ) || exit;
 
 final class WPSM_GitHub_Updater {
-    const DEFAULT_REPO = 'Bureauet-A-S/wp-servicemessage';
-    const REPO_OPTION = 'wpsm_github_repo';
-    const TOKEN_OPTION = 'wpsm_github_token';
+    const REPO = 'Bureauet-A-S/wp-servicemessage';
     const CACHE_KEY = 'wpsm_github_release';
     const CACHE_TTL = 21600; // 6 hours.
 
@@ -50,90 +48,25 @@ final class WPSM_GitHub_Updater {
         }
     }
 
-    public function repo() {
-        foreach ( array( 'WPSM_GITHUB_REPO', 'WPM_GITHUB_REPO' ) as $constant ) {
-            if ( defined( $constant ) ) {
-                $repo = constant( $constant );
-                return is_string( $repo ) ? trim( $repo ) : '';
-            }
-        }
-        $saved = trim( (string) get_option( self::REPO_OPTION, '' ) );
-        return '' !== $saved ? $saved : self::DEFAULT_REPO;
-    }
-
-    public function token() {
-        foreach ( array( 'WPSM_GITHUB_TOKEN', 'WPM_GITHUB_TOKEN' ) as $constant ) {
-            if ( defined( $constant ) ) {
-                $token = constant( $constant );
-                return is_string( $token ) ? trim( $token ) : '';
-            }
-        }
-        return trim( (string) get_option( self::TOKEN_OPTION, '' ) );
-    }
-
-    public function last_checked() {
-        $cached = get_site_transient( self::CACHE_KEY );
-        if ( ! is_array( $cached ) || empty( $cached['checked_at'] ) || empty( $cached['repo'] ) || ! isset( $cached['token'], $cached['release'] ) ) {
-            return 0;
-        }
-        $token = $this->token();
-        $token_key = '' === $token ? '' : hash( 'sha256', $token );
-        if ( $cached['repo'] !== $this->repo() || $cached['token'] !== $token_key ) {
-            return 0;
-        }
-        return (int) $cached['checked_at'];
-    }
-
-    public function has_config_repo() {
-        return defined( 'WPSM_GITHUB_REPO' ) || defined( 'WPM_GITHUB_REPO' );
-    }
-
-    public function has_config_token() {
-        return defined( 'WPSM_GITHUB_TOKEN' ) || defined( 'WPM_GITHUB_TOKEN' );
-    }
-
-    public function valid_repo( $repo ) {
-        return is_string( $repo ) && (bool) preg_match( '/\A[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\z/', $repo );
-    }
-
-    public function valid_token( $token ) {
-        return is_string( $token ) && (bool) preg_match( '/\A[\x21-\x7E]{20,512}\z/', $token );
-    }
-
     public function latest_release( $force = false ) {
-        $repo = $this->repo();
-        if ( ! $this->valid_repo( $repo ) ) {
-            return new WP_Error( 'wpsm_github_repo', __( 'Angiv et gyldigt GitHub-repo som brugernavn/reponavn.', 'wp-servicemessage' ) );
-        }
-        $token = $this->token();
-        $token_key = '' === $token ? '' : hash( 'sha256', $token );
         if ( ! $force ) {
             $cached = get_site_transient( self::CACHE_KEY );
-            if ( is_array( $cached ) && isset( $cached['repo'], $cached['token'], $cached['release'] )
-                && $cached['repo'] === $repo && $cached['token'] === $token_key ) {
+            if ( is_array( $cached ) && isset( $cached['release'] ) ) {
                 return $cached['release'];
             }
-        }
-        if ( '' !== $token && ! $this->valid_token( $token ) ) {
-            return new WP_Error( 'wpsm_github_token', __( 'GitHub-tokenet er ugyldigt. Brug et token uden mellemrum.', 'wp-servicemessage' ) );
         }
         $headers = array(
             'Accept'               => 'application/vnd.github+json',
             'User-Agent'           => 'wp-servicemessage/' . WPSM_VERSION,
             'X-GitHub-Api-Version' => '2022-11-28',
         );
-        if ( '' !== $token ) {
-            $headers['Authorization'] = 'Bearer ' . $token;
-        }
-        $response = wp_remote_get( 'https://api.github.com/repos/' . $repo . '/releases/latest', array(
+        $response = wp_remote_get( 'https://api.github.com/repos/' . self::REPO . '/releases/latest', array(
             'headers' => $headers,
             'timeout' => 10,
         ) );
         $result = $this->parse_release( $response );
         $ttl = is_wp_error( $result ) ? 15 * MINUTE_IN_SECONDS : self::CACHE_TTL;
         set_site_transient( self::CACHE_KEY, array(
-            'repo'       => $repo,
-            'token'      => $token_key,
             'release'    => $result,
             'checked_at' => time(),
         ), $ttl );
@@ -147,13 +80,10 @@ final class WPSM_GitHub_Updater {
         $code = (int) wp_remote_retrieve_response_code( $response );
         if ( 200 !== $code ) {
             if ( 404 === $code ) {
-                return new WP_Error( 'wpsm_github_not_found', __( 'Repoet eller en offentlig release blev ikke fundet. Tjek repo-navnet, og at der findes en release. Private repo kræver et gyldigt token med Contents: Read.', 'wp-servicemessage' ) );
-            }
-            if ( 401 === $code ) {
-                return new WP_Error( 'wpsm_github_unauthorized', __( 'GitHub afviste tokenet. Tjek at det er gyldigt og ikke udløbet.', 'wp-servicemessage' ) );
+                return new WP_Error( 'wpsm_github_not_found', __( 'Repoet eller den nyeste release blev ikke fundet på GitHub.', 'wp-servicemessage' ) );
             }
             if ( 403 === $code ) {
-                return new WP_Error( 'wpsm_github_forbidden', __( 'GitHub gav ikke adgang. Tjek tokenets rettigheder (Contents: Read), eller om API-grænsen er nået.', 'wp-servicemessage' ) );
+                return new WP_Error( 'wpsm_github_forbidden', __( 'GitHub gav ikke adgang. API-grænsen kan være nået; prøv igen senere.', 'wp-servicemessage' ) );
             }
             return new WP_Error( 'wpsm_github_status', sprintf( __( 'GitHub svarede med HTTP %d.', 'wp-servicemessage' ), $code ) );
         }
@@ -241,12 +171,6 @@ final class WPSM_GitHub_Updater {
         }
         // Never keep an outdated update entry from an earlier check.
         unset( $transient->response[ $this->plugin ] );
-        if ( '' === $this->repo() ) {
-            return $transient;
-        }
-        if ( self::DEFAULT_REPO === $this->repo() && '' === $this->token() ) {
-            return $transient;
-        }
         $force = isset( $_GET['force-check'] ) && current_user_can( 'update_plugins' );
         $release = $this->latest_release( $force );
         if ( is_wp_error( $release ) ) {
@@ -340,9 +264,6 @@ final class WPSM_GitHub_Updater {
         if ( $args->slug !== $this->folder && $args->slug !== $this->slug ) {
             return $result;
         }
-        if ( '' === $this->repo() ) {
-            return $result;
-        }
         $release = $this->latest_release();
         if ( is_wp_error( $release ) ) {
             return $result;
@@ -350,8 +271,8 @@ final class WPSM_GitHub_Updater {
         $description = '<p><strong>' . esc_html__( 'WP Service Message', 'wp-servicemessage' ) . '</strong> ' . esc_html__( 'giver dine kunder et personligt servicekort efter login med en valgfri tekst, dato og dit firmanavn. Kortet kan lukkes indtil næste login.', 'wp-servicemessage' ) . '</p>';
         $description .= '<ul>';
         $description .= '<li>' . esc_html__( 'Ét samlet servicekort i WordPress-administrationen', 'wp-servicemessage' ) . '</li>';
-        $description .= '<li>' . esc_html__( 'Nøglebeskyttet REST-endpoint til automatisering og eksterne kald', 'wp-servicemessage' ) . '</li>';
-        $description .= '<li>' . esc_html__( 'Automatiske opdateringer fra GitHub Releases', 'wp-servicemessage' ) . '</li>';
+        $description .= '<li>' . esc_html__( 'Enkel registrering af servicebesked med dato og afsender', 'wp-servicemessage' ) . '</li>';
+        $description .= '<li>' . esc_html__( 'Automatiske opdateringer fra GitHub Releases uden nøgle', 'wp-servicemessage' ) . '</li>';
         $description .= '<li>' . esc_html__( 'Dansk brugerflade og indstillinger under Indstillinger → WP Service Message', 'wp-servicemessage' ) . '</li>';
         $description .= '</ul>';
         return (object) array(
@@ -415,8 +336,6 @@ final class WPSM_GitHub_Updater {
             return $reply;
         }
         $url = $package;
-        $token = $this->token();
-        $send_auth = '' !== $token && $this->valid_token( $token );
         $response = null;
         $code = 0;
         $body = '';
@@ -426,9 +345,6 @@ final class WPSM_GitHub_Updater {
                 'User-Agent' => 'wp-servicemessage/' . WPSM_VERSION,
                 'Accept'     => 'application/octet-stream',
             );
-            if ( $send_auth ) {
-                $headers['Authorization'] = 'Bearer ' . $token;
-            }
             $response = wp_remote_get( $url, array(
                 'headers'             => $headers,
                 'timeout'             => 120,
@@ -453,8 +369,6 @@ final class WPSM_GitHub_Updater {
                     return new WP_Error( 'wpsm_download_redirect', __( 'GitHub omdirigerede til en ukendt adresse.', 'wp-servicemessage' ) );
                 }
                 $url = $resolved;
-                // Signed redirect URLs on GitHub do not need (and should not receive) the token.
-                $send_auth = false;
                 $code = 0;
                 $redirects_left--;
                 continue;
@@ -500,13 +414,9 @@ final class WPSM_GitHub_Updater {
         if ( ! $this->is_github_host( $parts['host'] ) ) {
             return '';
         }
-        $repo = $this->repo();
-        if ( ! $this->valid_repo( $repo ) ) {
-            return '';
-        }
         // GitHub owner and repository names are case-insensitive.
         $path = strtolower( $parts['path'] );
-        $repo = strtolower( $repo );
+        $repo = strtolower( self::REPO );
         if ( 'api.github.com' === $parts['host'] ) {
             $releases = '/repos/' . $repo . '/releases/';
             $zipball = '/repos/' . $repo . '/zipball/';

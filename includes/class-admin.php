@@ -19,11 +19,7 @@ final class WPSM_Admin {
         add_action( 'admin_notices', array( $this, 'legacy_plugin_notice' ) );
         add_action( 'wp_ajax_wpsm_dismiss', array( $this, 'dismiss' ) );
         add_action( 'admin_post_wpsm_save_service', array( $this, 'save_service' ) );
-        add_action( 'admin_post_wpsm_save_defaults', array( $this, 'save_defaults' ) );
         add_action( 'admin_post_wpsm_delete_service', array( $this, 'delete_service' ) );
-        add_action( 'admin_post_wpsm_save_key', array( $this, 'save_key' ) );
-        add_action( 'admin_post_wpsm_save_github', array( $this, 'save_github' ) );
-        add_action( 'admin_post_wpsm_toggle_autoupdate', array( $this, 'toggle_autoupdate' ) );
         add_filter( 'plugin_action_links_' . plugin_basename( WPSM_FILE ), array( $this, 'plugin_links' ) );
     }
 
@@ -46,8 +42,6 @@ final class WPSM_Admin {
             'ajaxUrl' => admin_url( 'admin-ajax.php' ),
             'nonce'   => wp_create_nonce( 'wpsm_dismiss' ),
             'error'   => __( 'Beskeden kunne ikke lukkes. Prøv igen.', 'wp-servicemessage' ),
-            'copied'  => __( 'Kopieret', 'wp-servicemessage' ),
-            'copyError' => __( 'Markér og kopiér teksten manuelt.', 'wp-servicemessage' ),
         ) );
     }
 
@@ -135,8 +129,6 @@ final class WPSM_Admin {
         }
         $record = $this->service->record();
         $has_record = ! empty( $record['id'] );
-        $has_key = '' !== $this->service->key_hash();
-        $configured = $this->service->has_config_key();
         $defaults = $this->service->defaults();
         $preview = $has_record ? $record : array(
             'id' => 'preview',
@@ -144,30 +136,6 @@ final class WPSM_Admin {
             'message' => $defaults['message'],
             'serviced_at' => gmdate( 'Y-m-d\TH:i:s\Z' ),
         );
-        $curl = "curl --fail-with-body --request POST " . escapeshellarg( rest_url( 'wp-servicemessage/v1/service' ) ) . " \\\n  --header \"X-WP-Service-Message-Key: \$WPSM_SERVICE_KEY\" \\\n  --header 'Content-Type: application/json' \\\n  --data '{}'";
-        $github_repo = $this->updater->repo();
-        $github_has_token = '' !== $this->updater->token();
-        $github_repo_locked = $this->updater->has_config_repo();
-        $github_token_locked = $this->updater->has_config_token();
-        $github_release = null;
-        $github_changelog = '';
-        $github_error = '';
-        $github_last_checked = $this->updater->last_checked();
-        if ( ! function_exists( 'wp_is_auto_update_enabled_for_type' ) ) {
-            require_once ABSPATH . 'wp-admin/includes/update.php';
-        }
-        $auto_updates_available = function_exists( 'wp_is_auto_update_enabled_for_type' ) && wp_is_auto_update_enabled_for_type( 'plugin' );
-        $auto_update_on = in_array( plugin_basename( WPSM_FILE ), (array) get_site_option( 'auto_update_plugins', array() ), true );
-        $github_is_default_repo = ! $github_repo_locked && WPSM_GitHub_Updater::DEFAULT_REPO === $github_repo;
-        if ( '' !== $github_repo && ( $github_has_token || ! $github_is_default_repo || $github_token_locked ) ) {
-            $release = $this->updater->latest_release();
-            if ( is_wp_error( $release ) ) {
-                $github_error = $release->get_error_message();
-            } else {
-                $github_release = $release;
-                $github_changelog = $this->updater->format_notes( $release['notes'] );
-            }
-        }
         require __DIR__ . '/../views/settings.php';
     }
 
@@ -226,45 +194,12 @@ final class WPSM_Admin {
         if ( $brand_length > 80 ) {
             $this->fail( __( 'Navnet er for langt. Brug højst 80 tegn.', 'wp-servicemessage' ) );
         }
-        $result = $this->service->publish( $params );
+        $result = $this->service->save_record( $params );
         if ( is_wp_error( $result ) ) {
             $this->fail( $result->get_error_message() );
         }
         update_option( WPSM_Service_Message::BRAND_OPTION, $brand, false );
         $this->redirect( 'saved' );
-    }
-
-    public function save_key() {
-        $this->guard( 'wpsm_save_key' );
-        if ( $this->service->has_config_key() ) {
-            $this->fail( __( 'Nøglen administreres i wp-config.php.', 'wp-servicemessage' ) );
-        }
-        if ( 'disable' === $this->posted_text( 'wpsm_key_action' ) ) {
-            delete_option( WPSM_Service_Message::KEY_OPTION );
-            if ( '' !== $this->service->key_hash() ) {
-                $this->fail( __( 'Endpointet kunne ikke deaktiveres. Prøv igen.', 'wp-servicemessage' ) );
-            }
-            $this->redirect( 'disabled' );
-        }
-        $key = $this->posted_text( 'wpsm_key' );
-        if ( ! $this->service->valid_key( $key ) ) {
-            $this->fail( __( 'Nøglen skal være 32–256 ASCII-tegn uden mellemrum. Brug gerne den indbyggede generator.', 'wp-servicemessage' ) );
-        }
-        $hash = hash( 'sha256', $key );
-        $saved = update_option( WPSM_Service_Message::KEY_OPTION, $hash, false );
-        if ( ! $saved && get_option( WPSM_Service_Message::KEY_OPTION ) !== $hash ) {
-            $this->fail( __( 'Nøglen kunne ikke gemmes. Prøv igen.', 'wp-servicemessage' ) );
-        }
-        $this->redirect( 'key_saved' );
-    }
-
-    public function save_defaults() {
-        $this->guard( 'wpsm_save_defaults' );
-        $result = $this->service->save_defaults( $this->posted_text( 'wpsm_default_title' ), $this->posted_text( 'wpsm_default_message' ) );
-        if ( is_wp_error( $result ) ) {
-            $this->fail( $result->get_error_message() );
-        }
-        $this->redirect( 'defaults_saved' );
     }
 
     public function delete_service() {
@@ -274,44 +209,5 @@ final class WPSM_Admin {
             wp_die( esc_html( $result->get_error_message() ), esc_html__( 'Kunne ikke slette', 'wp-servicemessage' ), array( 'response' => $result->get_error_data()['status'], 'back_link' => true ) );
         }
         $this->redirect( 'deleted' );
-    }
-
-    public function save_github() {
-        $this->guard( 'wpsm_save_github' );
-        if ( ! $this->updater->has_config_token() ) {
-            $token = trim( $this->posted_text( 'wpsm_github_token' ) );
-            if ( isset( $_POST['wpsm_github_token_remove'] ) ) {
-                delete_option( WPSM_GitHub_Updater::TOKEN_OPTION );
-            } elseif ( '' !== $token ) {
-                if ( ! $this->updater->valid_token( $token ) ) {
-                    $this->fail( __( 'Opdateringsnøglen ser ugyldig ud. Indsæt et GitHub-token uden mellemrum.', 'wp-servicemessage' ) );
-                }
-                update_option( WPSM_GitHub_Updater::TOKEN_OPTION, $token, false );
-            }
-        }
-        delete_site_transient( WPSM_GitHub_Updater::CACHE_KEY );
-        delete_site_transient( 'update_plugins' );
-        $this->redirect( 'github_saved' );
-    }
-
-    public function toggle_autoupdate() {
-        $this->guard( 'wpsm_toggle_autoupdate' );
-        if ( ! function_exists( 'wp_is_auto_update_enabled_for_type' ) ) {
-            require_once ABSPATH . 'wp-admin/includes/update.php';
-        }
-        if ( ! function_exists( 'wp_is_auto_update_enabled_for_type' ) || ! wp_is_auto_update_enabled_for_type( 'plugin' ) ) {
-            $this->fail( __( 'Auto-opdatering er deaktiveret på denne WordPress-side.', 'wp-servicemessage' ) );
-        }
-        $plugin = plugin_basename( WPSM_FILE );
-        $auto = array_values( (array) get_site_option( 'auto_update_plugins', array() ) );
-        if ( 'enable' === $this->posted_text( 'wpsm_auto_action' ) ) {
-            if ( ! in_array( $plugin, $auto, true ) ) {
-                $auto[] = $plugin;
-            }
-        } else {
-            $auto = array_values( array_diff( $auto, array( $plugin ) ) );
-        }
-        update_site_option( 'auto_update_plugins', $auto );
-        $this->redirect( 'auto_saved' );
     }
 }

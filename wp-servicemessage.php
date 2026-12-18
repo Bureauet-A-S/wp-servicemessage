@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: WP Service Message
- * Description: En personlig servicebesked i WordPress med dato for seneste vedligeholdelse og et nøglebeskyttet REST-endpoint.
- * Version: 1.3.0
+ * Description: En personlig servicebesked i WordPress med dato for seneste vedligeholdelse.
+ * Version: 2.0.0
  * Requires at least: 6.2
  * Requires PHP: 7.4
  * Author: Per Nielsen Tikær
@@ -14,7 +14,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'WPSM_VERSION', '1.3.0' );
+define( 'WPSM_VERSION', '2.0.0' );
 define( 'WPSM_REQUIRES_WP', '6.2' );
 define( 'WPSM_REQUIRES_PHP', '7.4' );
 define( 'WPSM_TESTED_WP', '7.2' );
@@ -27,7 +27,6 @@ require_once __DIR__ . '/includes/class-admin.php';
 add_action( 'plugins_loaded', static function () {
     WPSM_Service_Message::maybe_migrate();
     $service = new WPSM_Service_Message();
-    $service->register();
     $updater = new WPSM_GitHub_Updater();
     $updater->register();
     ( new WPSM_Admin( $service, $updater ) )->register();
