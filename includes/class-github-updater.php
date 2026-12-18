@@ -286,7 +286,7 @@ final class WPSM_GitHub_Updater {
                 $in_list = false;
             }
             if ( preg_match( '/\A=+\s*(.+?)\s*=+\z/', $line, $match ) ) {
-                $html .= '<h4>' . esc_html( $match[1] ) . '</h4>';
+                $html .= '<h3>' . esc_html__( 'Version', 'wp-servicemessage' ) . ' ' . esc_html( $match[1] ) . '</h3>';
                 continue;
             }
             $html .= '<p>' . $this->format_inline_note( $line ) . '</p>';
@@ -324,8 +324,6 @@ final class WPSM_GitHub_Updater {
         $description .= '<li>' . esc_html__( 'Automatiske opdateringer fra GitHub Releases', 'wp-servicemessage' ) . '</li>';
         $description .= '<li>' . esc_html__( 'Dansk brugerflade og indstillinger under Indstillinger → WP Service Message', 'wp-servicemessage' ) . '</li>';
         $description .= '</ul>';
-        $description .= '<p>' . esc_html__( 'Udviklet af', 'wp-servicemessage' ) . ' <a href="https://bureauet.dk/" target="_blank" rel="noopener noreferrer">Per Nielsen Tikær</a> · <a href="https://bureauet.dk/" target="_blank" rel="noopener noreferrer">bureauet.dk</a> · <a href="mailto:pet@johnsen.dk">pet@johnsen.dk</a></p>';
-        $screenshot = '<p><img class="screenshot" src="' . esc_url( $this->asset_url( 'screenshot-service-card.svg' ) ) . '" alt="' . esc_attr__( 'Servicekort og indstillinger i WordPress-administrationen', 'wp-servicemessage' ) . '"></p>';
         return (object) array(
             'name'              => __( 'WP Service Message', 'wp-servicemessage' ),
             'slug'              => $this->folder,
@@ -349,7 +347,6 @@ final class WPSM_GitHub_Updater {
             ),
             'sections'          => array(
                 'description' => $description,
-                'screenshots' => $screenshot,
                 'changelog'   => $this->format_notes( $release['notes'] ),
             ),
         );

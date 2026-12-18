@@ -4,7 +4,7 @@ Tags: maintenance, admin notice, service
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.2.5
+Stable tag: 1.2.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -36,6 +36,11 @@ Udviklet af Per Nielsen Tikær · https://bureauet.dk/ · pet@johnsen.dk
 4. Gem din servicenøgle og den første servicebesked.
 
 == Changelog ==
+
+= 1.2.6 =
+* Skærmskud-fanebladet er fjernet fra plugin-info.
+* Forfatterlinjen i bunden af beskrivelsen er fjernet; forfatteren står fortsat i sidepanelet.
+* Ændringsloggen viser nu alle versioner med hver sin overskrift.
 
 = 1.2.5 =
 * Rydder nu selv en forældet opdateringspost væk fra WordPress' opdateringstransient, hvis den viser samme eller ældre version end den installerede.
