@@ -272,7 +272,7 @@ final class WPSM_GitHub_Updater {
         if ( is_wp_error( $release ) ) {
             return $result;
         }
-        $description = '<p><strong>' . esc_html__( 'WP Service Message', 'wp-servicemessage' ) . '</strong> ' . esc_html__( 'giver dine kunder et personligt servicekort efter login med en valgfri tekst, dato og dit firmanavn. Kortet kan lukkes indtil næste login.', 'wp-servicemessage' ) . '</p>';
+        $description = '<p><strong>' . esc_html__( 'WP Service Message', 'wp-servicemessage' ) . '</strong> ' . esc_html__( 'giver dine kunder et personligt servicekort efter login med en valgfri tekst, dato og din afsender. Kortet kan lukkes indtil næste login.', 'wp-servicemessage' ) . '</p>';
         $description .= '<ul>';
         $description .= '<li>' . esc_html__( 'Ét samlet servicekort i WordPress-administrationen', 'wp-servicemessage' ) . '</li>';
         $description .= '<li>' . esc_html__( 'Enkel registrering af servicebesked med dato og afsender', 'wp-servicemessage' ) . '</li>';

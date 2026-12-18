@@ -3,7 +3,7 @@
   "use strict";
   document.querySelectorAll("[data-confirm-delete]").forEach(function (form) {
     form.addEventListener("submit", function (event) {
-      if (!window.confirm("Slet den aktuelle servicebesked og servicedato for alle brugere? Dit firmanavn bevares.")) {
+      if (!window.confirm("Slet den aktuelle servicebesked og servicedato for alle brugere? Afsenderen bevares.")) {
         event.preventDefault();
       }
     });

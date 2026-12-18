@@ -4,7 +4,7 @@ Tags: maintenance, admin notice, service
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.0.1
+Stable tag: 2.0.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -12,7 +12,7 @@ Vis en personlig servicebesked og seneste servicedato i WordPress-administration
 
 == Description ==
 
-WP Service Message giver dine kunder et servicekort efter login med en valgfri tekst, dato og dit firmanavn. Kortet kan lukkes indtil næste login. Der vises kun ét servicekort, uden en ekstra dashboard-widget.
+WP Service Message giver dine kunder et servicekort efter login med en valgfri tekst, dato og din afsender. Kortet kan lukkes indtil næste login. Der vises kun ét servicekort, uden en ekstra dashboard-widget.
 
 Afsenderen er som standard PNT. Du kan skrive et andet navn under indstillingerne. Den medfølgende standardbesked lyder: "Jeg har udført service på din hjemmeside. Kontakt os gerne, hvis du har spørgsmål."
 
@@ -32,6 +32,10 @@ Udviklet af Per Nielsen Tikær · https://bureauet.dk/ · pet@johnsen.dk
 4. Gem den første servicebesked.
 
 == Changelog ==
+
+= 2.0.2 =
+* Teksten ved sletning siger nu "Afsenderen bevares" i stedet for "Dit firmanavn bevares".
+* Beskrivelsen bruger ordet afsender i stedet for firmanavn.
 
 = 2.0.1 =
 * Plugin-ikonet vises nu også i WordPress' opdateringsliste.

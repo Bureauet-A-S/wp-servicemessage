@@ -4,7 +4,7 @@
     <?php
     $statuses = array(
         'saved' => 'Servicebeskeden er gemt.',
-        'deleted' => 'Den aktuelle servicebesked og servicedato er slettet. Dit firmanavn er bevaret.',
+        'deleted' => 'Den aktuelle servicebesked og servicedato er slettet. Afsenderen er bevaret.',
     );
     $status = isset( $_GET['wpsm_status'] ) && is_string( $_GET['wpsm_status'] ) ? sanitize_key( $_GET['wpsm_status'] ) : '';
     if ( isset( $statuses[ $status ] ) ) : ?>
@@ -37,7 +37,7 @@
                 <input type="hidden" name="wpsm_record_id" value="<?php echo esc_attr( $record['id'] ); ?>">
                 <?php wp_nonce_field( 'wpsm_delete_service' ); ?>
                 <button type="submit" class="wpsm-text-button wpsm-delete">Slet den aktuelle servicebesked</button>
-                <p class="wpsm-help">Fjerner beskeden og servicedatoen for alle brugere. Dit firmanavn bevares.</p>
+                <p class="wpsm-help">Fjerner beskeden og servicedatoen for alle brugere. Afsenderen bevares.</p>
             </form>
         <?php endif; ?>
     </section>
