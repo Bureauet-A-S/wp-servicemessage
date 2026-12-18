@@ -2,10 +2,10 @@
 /** Automatic updates from a public or private GitHub repository. */
 defined( 'ABSPATH' ) || exit;
 
-final class WPM_GitHub_Updater {
-    const REPO_OPTION = 'wpm_github_repo';
-    const TOKEN_OPTION = 'wpm_github_token';
-    const CACHE_KEY = 'wpm_github_release';
+final class WPSM_GitHub_Updater {
+    const REPO_OPTION = 'wpsm_github_repo';
+    const TOKEN_OPTION = 'wpsm_github_token';
+    const CACHE_KEY = 'wpsm_github_release';
     const CACHE_TTL = 21600; // 6 hours.
 
     private $plugin;
@@ -13,10 +13,10 @@ final class WPM_GitHub_Updater {
     private $slug;
 
     public function __construct() {
-        $this->plugin = plugin_basename( WPM_FILE );
+        $this->plugin = plugin_basename( WPSM_FILE );
         $folder = dirname( $this->plugin );
-        $this->folder = ( '.' === $folder || '' === $folder ) ? basename( dirname( WPM_FILE ) ) : $folder;
-        $this->slug = basename( WPM_FILE, '.php' );
+        $this->folder = ( '.' === $folder || '' === $folder ) ? basename( dirname( WPSM_FILE ) ) : $folder;
+        $this->slug = basename( WPSM_FILE, '.php' );
     }
 
     public function register() {
@@ -27,25 +27,31 @@ final class WPM_GitHub_Updater {
     }
 
     public function repo() {
-        if ( defined( 'WPM_GITHUB_REPO' ) ) {
-            return is_string( WPM_GITHUB_REPO ) ? trim( WPM_GITHUB_REPO ) : '';
+        foreach ( array( 'WPSM_GITHUB_REPO', 'WPM_GITHUB_REPO' ) as $constant ) {
+            if ( defined( $constant ) ) {
+                $repo = constant( $constant );
+                return is_string( $repo ) ? trim( $repo ) : '';
+            }
         }
         return trim( (string) get_option( self::REPO_OPTION, '' ) );
     }
 
     public function token() {
-        if ( defined( 'WPM_GITHUB_TOKEN' ) ) {
-            return is_string( WPM_GITHUB_TOKEN ) ? trim( WPM_GITHUB_TOKEN ) : '';
+        foreach ( array( 'WPSM_GITHUB_TOKEN', 'WPM_GITHUB_TOKEN' ) as $constant ) {
+            if ( defined( $constant ) ) {
+                $token = constant( $constant );
+                return is_string( $token ) ? trim( $token ) : '';
+            }
         }
         return trim( (string) get_option( self::TOKEN_OPTION, '' ) );
     }
 
     public function has_config_repo() {
-        return defined( 'WPM_GITHUB_REPO' );
+        return defined( 'WPSM_GITHUB_REPO' ) || defined( 'WPM_GITHUB_REPO' );
     }
 
     public function has_config_token() {
-        return defined( 'WPM_GITHUB_TOKEN' );
+        return defined( 'WPSM_GITHUB_TOKEN' ) || defined( 'WPM_GITHUB_TOKEN' );
     }
 
     public function valid_repo( $repo ) {
@@ -59,7 +65,7 @@ final class WPM_GitHub_Updater {
     public function latest_release( $force = false ) {
         $repo = $this->repo();
         if ( ! $this->valid_repo( $repo ) ) {
-            return new WP_Error( 'wpm_github_repo', __( 'Angiv et gyldigt GitHub-repo som brugernavn/reponavn.', 'wp-message' ) );
+            return new WP_Error( 'wpsm_github_repo', __( 'Angiv et gyldigt GitHub-repo som brugernavn/reponavn.', 'wp-servicemessage' ) );
         }
         $token = $this->token();
         $token_key = '' === $token ? '' : hash( 'sha256', $token );
@@ -71,11 +77,11 @@ final class WPM_GitHub_Updater {
             }
         }
         if ( '' !== $token && ! $this->valid_token( $token ) ) {
-            return new WP_Error( 'wpm_github_token', __( 'GitHub-tokenet er ugyldigt. Brug et token uden mellemrum.', 'wp-message' ) );
+            return new WP_Error( 'wpsm_github_token', __( 'GitHub-tokenet er ugyldigt. Brug et token uden mellemrum.', 'wp-servicemessage' ) );
         }
         $headers = array(
             'Accept'               => 'application/vnd.github+json',
-            'User-Agent'           => 'wp-message/' . WPM_VERSION,
+            'User-Agent'           => 'wp-servicemessage/' . WPSM_VERSION,
             'X-GitHub-Api-Version' => '2022-11-28',
         );
         if ( '' !== $token ) {
@@ -97,32 +103,32 @@ final class WPM_GitHub_Updater {
 
     private function parse_release( $response ) {
         if ( is_wp_error( $response ) ) {
-            return new WP_Error( 'wpm_github_http', sprintf( __( 'Kunne ikke kontakte GitHub: %s', 'wp-message' ), $response->get_error_message() ) );
+            return new WP_Error( 'wpsm_github_http', sprintf( __( 'Kunne ikke kontakte GitHub: %s', 'wp-servicemessage' ), $response->get_error_message() ) );
         }
         $code = (int) wp_remote_retrieve_response_code( $response );
         if ( 200 !== $code ) {
             if ( 404 === $code ) {
-                return new WP_Error( 'wpm_github_not_found', __( 'Repoet eller en offentlig release blev ikke fundet. Tjek repo-navnet, og at der findes en release. Private repo kræver et gyldigt token med Contents: Read.', 'wp-message' ) );
+                return new WP_Error( 'wpsm_github_not_found', __( 'Repoet eller en offentlig release blev ikke fundet. Tjek repo-navnet, og at der findes en release. Private repo kræver et gyldigt token med Contents: Read.', 'wp-servicemessage' ) );
             }
             if ( 401 === $code ) {
-                return new WP_Error( 'wpm_github_unauthorized', __( 'GitHub afviste tokenet. Tjek at det er gyldigt og ikke udløbet.', 'wp-message' ) );
+                return new WP_Error( 'wpsm_github_unauthorized', __( 'GitHub afviste tokenet. Tjek at det er gyldigt og ikke udløbet.', 'wp-servicemessage' ) );
             }
             if ( 403 === $code ) {
-                return new WP_Error( 'wpm_github_forbidden', __( 'GitHub gav ikke adgang. Tjek tokenets rettigheder (Contents: Read), eller om API-grænsen er nået.', 'wp-message' ) );
+                return new WP_Error( 'wpsm_github_forbidden', __( 'GitHub gav ikke adgang. Tjek tokenets rettigheder (Contents: Read), eller om API-grænsen er nået.', 'wp-servicemessage' ) );
             }
-            return new WP_Error( 'wpm_github_status', sprintf( __( 'GitHub svarede med HTTP %d.', 'wp-message' ), $code ) );
+            return new WP_Error( 'wpsm_github_status', sprintf( __( 'GitHub svarede med HTTP %d.', 'wp-servicemessage' ), $code ) );
         }
         $data = json_decode( wp_remote_retrieve_body( $response ), true );
         if ( ! is_array( $data ) || empty( $data['tag_name'] ) || ! is_string( $data['tag_name'] ) ) {
-            return new WP_Error( 'wpm_github_data', __( 'GitHub returnerede et uventet svar.', 'wp-message' ) );
+            return new WP_Error( 'wpsm_github_data', __( 'GitHub returnerede et uventet svar.', 'wp-servicemessage' ) );
         }
         if ( ! empty( $data['draft'] ) || ! empty( $data['prerelease'] ) ) {
-            return new WP_Error( 'wpm_github_prerelease', __( 'Den seneste release er en kladde eller prerelease.', 'wp-message' ) );
+            return new WP_Error( 'wpsm_github_prerelease', __( 'Den seneste release er en kladde eller prerelease.', 'wp-servicemessage' ) );
         }
         $tag = trim( $data['tag_name'] );
         $version = ltrim( $tag, 'vV' );
         if ( '' === $version || ! preg_match( '/\A[0-9]+(?:\.[0-9]+)*(?:[-+][0-9A-Za-z.-]+)?\z/', $version ) ) {
-            return new WP_Error( 'wpm_github_version', __( 'Release-tagget ser ikke ud som en version, fx v1.2.0.', 'wp-message' ) );
+            return new WP_Error( 'wpsm_github_version', __( 'Release-tagget ser ikke ud som en version, fx v1.2.0.', 'wp-servicemessage' ) );
         }
         $package = '';
         if ( ! empty( $data['assets'] ) && is_array( $data['assets'] ) ) {
@@ -155,7 +161,7 @@ final class WPM_GitHub_Updater {
             $package = $this->safe_github_url( $data['zipball_url'] );
         }
         if ( '' === $package ) {
-            return new WP_Error( 'wpm_github_package', __( 'Releasen mangler en zip-fil. Vedhæft wp-message.zip til releasen.', 'wp-message' ) );
+            return new WP_Error( 'wpsm_github_package', __( 'Releasen mangler en zip-fil. Vedhæft wp-servicemessage.zip til releasen.', 'wp-servicemessage' ) );
         }
         return array(
             'version'      => $version,
@@ -185,7 +191,7 @@ final class WPM_GitHub_Updater {
         if ( is_wp_error( $release ) ) {
             return $transient;
         }
-        if ( version_compare( $release['version'], WPM_VERSION, '<=' ) ) {
+        if ( version_compare( $release['version'], WPSM_VERSION, '<=' ) ) {
             unset( $transient->response[ $this->plugin ] );
             return $transient;
         }
@@ -216,21 +222,21 @@ final class WPM_GitHub_Updater {
         if ( is_wp_error( $release ) ) {
             return $result;
         }
-        $description = '<p>' . esc_html__( 'Servicebesked henter opdateringer fra GitHub. Nye versioner publiceres som releases i repoet.', 'wp-message' ) . '</p>';
+        $description = '<p>' . esc_html__( 'WP Service Message henter opdateringer fra GitHub. Nye versioner publiceres som releases i repoet.', 'wp-servicemessage' ) . '</p>';
         if ( '' !== $release['html_url'] ) {
-            $description .= '<p><a href="' . esc_url( $release['html_url'] ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Se release på GitHub', 'wp-message' ) . '</a></p>';
+            $description .= '<p><a href="' . esc_url( $release['html_url'] ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Se release på GitHub', 'wp-servicemessage' ) . '</a></p>';
         }
         $changelog = '' !== $release['notes']
             ? wpautop( esc_html( $release['notes'] ) )
-            : '<p>' . esc_html__( 'Ingen release-noter.', 'wp-message' ) . '</p>';
+            : '<p>' . esc_html__( 'Ingen release-noter.', 'wp-servicemessage' ) . '</p>';
         return (object) array(
-            'name'              => __( 'Servicebesked', 'wp-message' ),
+            'name'              => __( 'WP Service Message', 'wp-servicemessage' ),
             'slug'              => $this->folder,
             'version'           => $release['version'],
             'author'            => 'Per Nielsen Tikær',
             'homepage'          => $release['html_url'],
             'download_link'     => $release['package'],
-            'short_description' => __( 'Personlig servicebesked i WordPress-administrationen.', 'wp-message' ),
+            'short_description' => __( 'Personlig servicebesked i WordPress-administrationen.', 'wp-servicemessage' ),
             'requires'          => '6.2',
             'requires_php'      => '7.4',
             'last_updated'      => $release['published_at'],
@@ -271,7 +277,7 @@ final class WPM_GitHub_Updater {
             $wp_filesystem->delete( $desired, true );
         }
         if ( ! $wp_filesystem || ! $wp_filesystem->move( $source, $desired, true ) ) {
-            return new WP_Error( 'wpm_rename_failed', __( 'Opdateringen kunne ikke pakkes ud i den rigtige plugin-mappe.', 'wp-message' ) );
+            return new WP_Error( 'wpsm_rename_failed', __( 'Opdateringen kunne ikke pakkes ud i den rigtige plugin-mappe.', 'wp-servicemessage' ) );
         }
         return trailingslashit( $desired );
     }
@@ -289,7 +295,7 @@ final class WPM_GitHub_Updater {
         $redirects_left = 5;
         for ( $redirects = 0; $redirects <= 5; $redirects++ ) {
             $headers = array(
-                'User-Agent' => 'wp-message/' . WPM_VERSION,
+                'User-Agent' => 'wp-servicemessage/' . WPSM_VERSION,
                 'Accept'     => 'application/octet-stream',
             );
             if ( $send_auth ) {
@@ -302,7 +308,7 @@ final class WPM_GitHub_Updater {
                 'limit_response_size' => 25 * 1024 * 1024,
             ) );
             if ( is_wp_error( $response ) ) {
-                return new WP_Error( 'wpm_download_failed', sprintf( __( 'Kunne ikke hente opdateringen fra GitHub: %s', 'wp-message' ), $response->get_error_message() ) );
+                return new WP_Error( 'wpsm_download_failed', sprintf( __( 'Kunne ikke hente opdateringen fra GitHub: %s', 'wp-servicemessage' ), $response->get_error_message() ) );
             }
             $code = (int) wp_remote_retrieve_response_code( $response );
             if ( in_array( $code, array( 301, 302, 303, 307, 308 ), true ) ) {
@@ -311,12 +317,12 @@ final class WPM_GitHub_Updater {
                     $location = reset( $location );
                 }
                 if ( ! is_string( $location ) || '' === $location ) {
-                    return new WP_Error( 'wpm_download_redirect', __( 'GitHub returnerede en ugyldig omdirigering.', 'wp-message' ) );
+                    return new WP_Error( 'wpsm_download_redirect', __( 'GitHub returnerede en ugyldig omdirigering.', 'wp-servicemessage' ) );
                 }
                 $resolved = WP_Http::make_absolute_url( $location, $url );
                 $parts = wp_parse_url( $resolved );
                 if ( empty( $parts['scheme'] ) || 'https' !== $parts['scheme'] || empty( $parts['host'] ) || ! $this->is_github_host( $parts['host'] ) ) {
-                    return new WP_Error( 'wpm_download_redirect', __( 'GitHub omdirigerede til en ukendt adresse.', 'wp-message' ) );
+                    return new WP_Error( 'wpsm_download_redirect', __( 'GitHub omdirigerede til en ukendt adresse.', 'wp-servicemessage' ) );
                 }
                 $url = $resolved;
                 // Signed redirect URLs on GitHub do not need (and should not receive) the token.
@@ -329,22 +335,22 @@ final class WPM_GitHub_Updater {
             break;
         }
         if ( 0 === $code && $redirects_left < 0 ) {
-            return new WP_Error( 'wpm_download_redirect', __( 'GitHub sendte for mange omdirigeringer.', 'wp-message' ) );
+            return new WP_Error( 'wpsm_download_redirect', __( 'GitHub sendte for mange omdirigeringer.', 'wp-servicemessage' ) );
         }
         if ( 200 !== $code ) {
-            return new WP_Error( 'wpm_download_status', sprintf( __( 'GitHub returnerede HTTP %d ved download af opdateringen.', 'wp-message' ), $code ) );
+            return new WP_Error( 'wpsm_download_status', sprintf( __( 'GitHub returnerede HTTP %d ved download af opdateringen.', 'wp-servicemessage' ), $code ) );
         }
         if ( ! is_string( $body ) || strlen( $body ) < 4 || 'PK' !== substr( $body, 0, 2 ) ) {
-            return new WP_Error( 'wpm_download_invalid', __( 'GitHub returnerede ikke en gyldig zip-fil.', 'wp-message' ) );
+            return new WP_Error( 'wpsm_download_invalid', __( 'GitHub returnerede ikke en gyldig zip-fil.', 'wp-servicemessage' ) );
         }
-        $temp = wp_tempnam( 'wp-message-update.zip' );
+        $temp = wp_tempnam( 'wp-servicemessage-update.zip' );
         if ( ! $temp ) {
-            return new WP_Error( 'wpm_download_temp', __( 'Kunne ikke oprette en midlertidig fil til opdateringen.', 'wp-message' ) );
+            return new WP_Error( 'wpsm_download_temp', __( 'Kunne ikke oprette en midlertidig fil til opdateringen.', 'wp-servicemessage' ) );
         }
         $written = file_put_contents( $temp, $body );
         if ( false === $written || $written !== strlen( $body ) ) {
             @unlink( $temp );
-            return new WP_Error( 'wpm_download_write', __( 'Kunne ikke gemme opdateringen midlertidigt.', 'wp-message' ) );
+            return new WP_Error( 'wpsm_download_write', __( 'Kunne ikke gemme opdateringen midlertidigt.', 'wp-servicemessage' ) );
         }
         return $temp;
     }

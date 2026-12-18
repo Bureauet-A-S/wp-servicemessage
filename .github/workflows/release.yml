@@ -18,7 +18,7 @@ jobs:
       - name: Verify version matches tag
         run: |
           set -euo pipefail
-          VERSION=$(grep -m1 '^[[:space:]]*\*[[:space:]]*Version:' wp-message.php | sed -E 's/.*Version:[[:space:]]*([0-9A-Za-z._-]+).*/\1/')
+          VERSION=$(grep -m1 '^[[:space:]]*\*[[:space:]]*Version:' wp-servicemessage.php | sed -E 's/.*Version:[[:space:]]*([0-9A-Za-z._-]+).*/\1/')
           TAG="${GITHUB_REF_NAME#v}"
           if [ -z "$VERSION" ] || [ "$VERSION" != "$TAG" ]; then
             echo "::error::Plugin version '$VERSION' does not match tag '$GITHUB_REF_NAME'."
@@ -28,8 +28,8 @@ jobs:
       - name: Build plugin zip
         run: |
           set -euo pipefail
-          rm -rf build wp-message.zip
-          mkdir -p build/wp-message
+          rm -rf build wp-servicemessage.zip
+          mkdir -p build/wp-servicemessage
           rsync -a \
             --exclude='.git' \
             --exclude='.github' \
@@ -38,15 +38,15 @@ jobs:
             --exclude='build' \
             --exclude='*.zip' \
             --exclude='GUIDE.md' \
-            ./ build/wp-message/
+            ./ build/wp-servicemessage/
           cd build
-          zip -r ../wp-message.zip wp-message
+          zip -r ../wp-servicemessage.zip wp-servicemessage
 
       - name: Create GitHub release with plugin zip
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          gh release create "$GITHUB_REF_NAME" wp-message.zip \
-            --title "Servicebesked ${GITHUB_REF_NAME}" \
+          gh release create "$GITHUB_REF_NAME" wp-servicemessage.zip \
+            --title "WP Service Message ${GITHUB_REF_NAME}" \
             --generate-notes

@@ -4,10 +4,10 @@
   var useDefaults = document.querySelector("[data-use-defaults]");
   if (useDefaults) {
     useDefaults.addEventListener("click", function () {
-      document.getElementById("wpm-title").value = useDefaults.dataset.title;
-      document.getElementById("wpm-message").value = useDefaults.dataset.message;
+      document.getElementById("wpsm-title").value = useDefaults.dataset.title;
+      document.getElementById("wpsm-message").value = useDefaults.dataset.message;
       document.querySelector("[data-defaults-status]").textContent = "Standardbeskeden er indsat. Tryk Gem servicebesked for at publicere den.";
-      document.getElementById("wpm-message").focus();
+      document.getElementById("wpsm-message").focus();
     });
   }
   document.querySelectorAll("[data-confirm-delete]").forEach(function (form) {
@@ -17,20 +17,20 @@
       }
     });
   });
-  document.querySelectorAll(".wpm-dismiss").forEach(function (button) {
+  document.querySelectorAll(".wpsm-dismiss").forEach(function (button) {
     button.addEventListener("click", async function () {
-      var card = button.closest(".wpm-card");
-      var error = card.querySelector(".wpm-card-error");
+      var card = button.closest(".wpsm-card");
+      var error = card.querySelector(".wpsm-card-error");
       button.disabled = true;
       error.hidden = true;
       try {
-        var body = new URLSearchParams({ action: "wpm_dismiss", nonce: wpmAdmin.nonce, record: card.dataset.record });
-        var response = await fetch(wpmAdmin.ajaxUrl, { method: "POST", credentials: "same-origin", body: body });
+        var body = new URLSearchParams({ action: "wpsm_dismiss", nonce: wpsmAdmin.nonce, record: card.dataset.record });
+        var response = await fetch(wpsmAdmin.ajaxUrl, { method: "POST", credentials: "same-origin", body: body });
         var result = await response.json();
         if (!response.ok || !result.success) {
-          throw new Error(result.data && result.data.message ? result.data.message : wpmAdmin.error);
+          throw new Error(result.data && result.data.message ? result.data.message : wpsmAdmin.error);
         }
-        var notice = card.closest(".wpm-notice");
+        var notice = card.closest(".wpsm-notice");
         var nextTarget = document.querySelector("#wpbody-content h1, #wpbody-content h2");
         (notice || card).remove();
         if (nextTarget) {
@@ -38,7 +38,7 @@
           nextTarget.focus({ preventScroll: true });
         }
       } catch (failure) {
-        error.textContent = failure.message || wpmAdmin.error;
+        error.textContent = failure.message || wpsmAdmin.error;
         error.hidden = false;
         button.disabled = false;
       }
@@ -49,9 +49,9 @@
       var status = document.querySelector("[data-copy-status]");
       try {
         await navigator.clipboard.writeText(document.getElementById(button.dataset.copy).textContent);
-        status.textContent = wpmAdmin.copied;
+        status.textContent = wpsmAdmin.copied;
       } catch (_) {
-        status.textContent = wpmAdmin.copyError;
+        status.textContent = wpsmAdmin.copyError;
       }
     });
   });
@@ -60,7 +60,7 @@
     generate.addEventListener("click", function () {
       var bytes = new Uint8Array(32);
       crypto.getRandomValues(bytes);
-      var input = document.getElementById("wpm-key");
+      var input = document.getElementById("wpsm-key");
       input.value = Array.from(bytes, function (byte) { return byte.toString(16).padStart(2, "0"); }).join("");
       input.type = "text";
       input.focus();

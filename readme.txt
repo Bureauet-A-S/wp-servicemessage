@@ -1,4 +1,4 @@
-=== Servicebesked ===
+=== WP Service Message ===
 Contributors: pernielsentikaer
 Tags: maintenance, admin notice, service
 Requires at least: 6.2
@@ -11,33 +11,35 @@ Vis en personlig servicebesked og seneste servicedato i WordPress-administration
 
 == Description ==
 
-Servicebesked giver dine kunder et servicekort efter login med en valgfri tekst, dato og dit firmanavn. Kortet kan lukkes indtil næste login. Der vises kun ét servicekort, uden en ekstra dashboard-widget.
+WP Service Message giver dine kunder et servicekort efter login med en valgfri tekst, dato og dit firmanavn. Kortet kan lukkes indtil næste login. Der vises kun ét servicekort, uden en ekstra dashboard-widget.
 
 Afsenderen er som standard PNT. Du kan skrive et andet navn under indstillingerne. Den medfølgende standardbesked lyder: "Jeg har udført service på din hjemmeside. Kontakt os gerne, hvis du har spørgsmål."
 
-Indstillinger findes under Indstillinger > Servicebesked. Her kan du konfigurere en fælles servicenøgle til dine sider og kopiere et curl-eksempel. Her kan du også gemme en standardoverskrift og standardtekst eller slette den aktuelle servicebesked og servicedato uden at ændre nøglen.
+Indstillinger findes under Indstillinger > WP Service Message. Her kan du konfigurere en fælles servicenøgle til dine sider og kopiere et curl-eksempel. Her kan du også gemme en standardoverskrift og standardtekst eller slette den aktuelle servicebesked og servicedato uden at ændre nøglen.
 
-POST /wp-json/wp-message/v1/service med Content-Type: application/json, X-WP-Message-Key-header og et JSON-objekt. Et tomt objekt bruger standardbeskeden og registrerer service nu. En eksplicit tom message-streng udelader brødteksten. Valgfrie felter: title, message, serviced_at (ISO 8601 med tidszone) og visible (boolean). Hvert kald erstatter den tidligere besked.
+POST /wp-json/wp-servicemessage/v1/service med Content-Type: application/json, X-WP-Service-Message-Key-header og et JSON-objekt. Den gamle adresse /wp-json/wp-message/v1/service og headeren X-WP-Message-Key virker fortsat. Et tomt objekt bruger standardbeskeden og registrerer service nu. En eksplicit tom message-streng udelader brødteksten. Valgfrie felter: title, message, serviced_at (ISO 8601 med tidszone) og visible (boolean). Hvert kald erstatter den tidligere besked.
 
-Nøglen skal være 32–256 ASCII-tegn uden mellemrum. Den indbyggede generator laver en tilfældig nøgle. Kun nøglens hash gemmes. WPM_SERVICE_KEY kan i stedet defineres i wp-config.php.
+Nøglen skal være 32–256 ASCII-tegn uden mellemrum. Den indbyggede generator laver en tilfældig nøgle. Kun nøglens hash gemmes. WPSM_SERVICE_KEY kan i stedet defineres i wp-config.php. Den gamle WPM_SERVICE_KEY virker også.
 
 Kræver HTTPS (undtagen WP_ENVIRONMENT_TYPE=local). Ingen e-mails, eksterne tjenester eller frontend-visning. Indstillinger og servicebeskeden bevares ved deaktivering og sletning af pluginet. På multisite konfigureres hver side separat.
 
-Pluginet kan opdatere sig selv fra et offentligt eller privat GitHub-repo via GitHub-releases. Angiv repo og et fine-grained token med Contents: Read under Indstillinger > Servicebesked, eller definér WPM_GITHUB_REPO og WPM_GITHUB_TOKEN i wp-config.php.
+Pluginet kan opdatere sig selv fra et offentligt eller privat GitHub-repo via GitHub-releases. Angiv repo og et fine-grained token med Contents: Read under Indstillinger > WP Service Message, eller definér WPSM_GITHUB_REPO og WPSM_GITHUB_TOKEN i wp-config.php. De gamle WPM_GITHUB_REPO og WPM_GITHUB_TOKEN virker også.
 
 == Installation ==
 
 1. Upload zip-filen under Plugins > Tilføj nyt plugin > Upload plugin.
-2. Aktivér Servicebesked.
-3. Åbn Indstillinger > Servicebesked.
+2. Aktivér WP Service Message.
+3. Åbn Indstillinger > WP Service Message.
 4. Gem din servicenøgle og den første servicebesked.
 
 == Changelog ==
 
 = 1.2.0 =
+* Pluginet hedder nu WP Service Message og bruger mappen og text domain wp-servicemessage.
+* Eksisterende indstillinger, nøgle og servicebeskeder overføres automatisk fra de gamle wpm_*-indstillinger.
 * Automatiske opdateringer fra et offentligt eller privat GitHub-repo via GitHub-releases.
-* Nye indstillinger under Indstillinger > Servicebesked til GitHub-repo og adgangstoken.
-* Medfølgende GitHub Actions-workflow bygger og vedhæfter wp-message.zip på nye releases.
+* Nye indstillinger under Indstillinger > WP Service Message til GitHub-repo og adgangstoken.
+* Medfølgende GitHub Actions-workflow bygger og vedhæfter wp-servicemessage.zip på nye releases.
 
 = 1.1.5 =
 * Servicedatoen vælges nu uden klokkeslæt. Et tomt felt bruger dags dato.
