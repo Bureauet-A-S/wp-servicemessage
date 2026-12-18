@@ -1,0 +1,255 @@
+<?php
+/** Administration, service card and per-login dismissal. */
+defined( 'ABSPATH' ) || exit;
+
+final class WPM_Admin {
+    private $service;
+    private $updater;
+
+    public function __construct( WPM_Service_Message $service, WPM_GitHub_Updater $updater ) {
+        $this->service = $service;
+        $this->updater = $updater;
+    }
+
+    public function register() {
+        add_action( 'admin_menu', array( $this, 'menu' ) );
+        add_action( 'admin_enqueue_scripts', array( $this, 'assets' ) );
+        add_action( 'admin_notices', array( $this, 'notice' ) );
+        add_action( 'wp_ajax_wpm_dismiss', array( $this, 'dismiss' ) );
+        add_action( 'admin_post_wpm_save_service', array( $this, 'save_service' ) );
+        add_action( 'admin_post_wpm_save_defaults', array( $this, 'save_defaults' ) );
+        add_action( 'admin_post_wpm_delete_service', array( $this, 'delete_service' ) );
+        add_action( 'admin_post_wpm_save_key', array( $this, 'save_key' ) );
+        add_action( 'admin_post_wpm_save_github', array( $this, 'save_github' ) );
+        add_filter( 'plugin_action_links_' . plugin_basename( WPM_FILE ), array( $this, 'plugin_links' ) );
+    }
+
+    public function menu() {
+        add_options_page( __( 'Servicebesked', 'wp-message' ), __( 'Servicebesked', 'wp-message' ), 'manage_options', 'wp-message', array( $this, 'settings' ) );
+    }
+
+    public function plugin_links( $links ) {
+        array_unshift( $links, '<a href="' . esc_url( admin_url( 'options-general.php?page=wp-message' ) ) . '">' . esc_html__( 'Indstillinger', 'wp-message' ) . '</a>' );
+        return $links;
+    }
+
+    public function assets( $hook ) {
+        if ( is_network_admin() || ( 'settings_page_wp-message' !== $hook && ! $this->service->is_visible() ) ) {
+            return;
+        }
+        wp_enqueue_style( 'wpm-admin', plugins_url( 'assets/admin.css', WPM_FILE ), array(), WPM_VERSION );
+        wp_enqueue_script( 'wpm-admin', plugins_url( 'assets/admin.js', WPM_FILE ), array(), WPM_VERSION, true );
+        wp_localize_script( 'wpm-admin', 'wpmAdmin', array(
+            'ajaxUrl' => admin_url( 'admin-ajax.php' ),
+            'nonce'   => wp_create_nonce( 'wpm_dismiss' ),
+            'error'   => __( 'Beskeden kunne ikke lukkes. Prøv igen.', 'wp-message' ),
+            'copied'  => __( 'Kopieret', 'wp-message' ),
+            'copyError' => __( 'Markér og kopiér teksten manuelt.', 'wp-message' ),
+        ) );
+    }
+
+    public function notice() {
+        $screen = get_current_screen();
+        if ( is_network_admin() || ( $screen && 'settings_page_wp-message' === $screen->id ) || ! $this->service->show_notice() ) {
+            return;
+        }
+        echo '<div class="notice wpm-notice">';
+        $this->card( $this->service->record(), true );
+        echo '</div>';
+    }
+
+    public function card( $record, $dismissible = false ) {
+        $timestamp = strtotime( $record['serviced_at'] );
+        require __DIR__ . '/../views/service-card.php';
+    }
+
+    public function dismiss() {
+        check_ajax_referer( 'wpm_dismiss', 'nonce' );
+        if ( ! current_user_can( 'read' ) ) {
+            wp_send_json_error( array( 'message' => __( 'Du skal være logget ind.', 'wp-message' ) ), 403 );
+        }
+        $record = $this->service->record();
+        $id = isset( $_POST['record'] ) && is_string( $_POST['record'] ) ? sanitize_text_field( wp_unslash( $_POST['record'] ) ) : '';
+        if ( empty( $record['id'] ) || $record['id'] !== $id ) {
+            wp_send_json_error( array( 'message' => __( 'Der er en nyere servicebesked. Genindlæs siden.', 'wp-message' ) ), 409 );
+        }
+        $token = $this->service->dismissal_token( $record );
+        $key = $this->service->dismissal_meta_key();
+        $tokens = get_user_meta( get_current_user_id(), $key, true );
+        $tokens = is_array( $tokens ) ? $tokens : array();
+        $tokens = array_values( array_unique( array_merge( $tokens, array( $token ) ) ) );
+        $tokens = array_slice( $tokens, -20 );
+        $saved = update_user_meta( get_current_user_id(), $key, $tokens );
+        if ( ! $saved && get_user_meta( get_current_user_id(), $key, true ) !== $tokens ) {
+            wp_send_json_error( array( 'message' => __( 'Beskeden kunne ikke lukkes. Prøv igen.', 'wp-message' ) ), 500 );
+        }
+        wp_send_json_success();
+    }
+
+    public function settings() {
+        if ( ! current_user_can( 'manage_options' ) ) {
+            return;
+        }
+        $record = $this->service->record();
+        $has_record = ! empty( $record['id'] );
+        $has_key = '' !== $this->service->key_hash();
+        $configured = $this->service->has_config_key();
+        $defaults = $this->service->defaults();
+        $preview = $has_record ? $record : array(
+            'id' => 'preview',
+            'title' => $defaults['title'],
+            'message' => $defaults['message'],
+            'serviced_at' => gmdate( 'Y-m-d\TH:i:s\Z' ),
+        );
+        $curl = "curl --fail-with-body --request POST " . escapeshellarg( rest_url( 'wp-message/v1/service' ) ) . " \\\n  --header \"X-WP-Message-Key: \$WPM_SERVICE_KEY\" \\\n  --header 'Content-Type: application/json' \\\n  --data '{}'";
+        $github_repo = $this->updater->repo();
+        $github_has_token = '' !== $this->updater->token();
+        $github_repo_locked = $this->updater->has_config_repo();
+        $github_token_locked = $this->updater->has_config_token();
+        $github_release = null;
+        $github_error = '';
+        if ( '' !== $github_repo ) {
+            $release = $this->updater->latest_release();
+            if ( is_wp_error( $release ) ) {
+                $github_error = $release->get_error_message();
+            } else {
+                $github_release = $release;
+            }
+        }
+        require __DIR__ . '/../views/settings.php';
+    }
+
+    private function guard( $action ) {
+        if ( ! isset( $_SERVER['REQUEST_METHOD'] ) || 'POST' !== $_SERVER['REQUEST_METHOD'] ) {
+            wp_die( esc_html__( 'Brug formularen til denne handling.', 'wp-message' ), '', array( 'response' => 405 ) );
+        }
+        if ( ! current_user_can( 'manage_options' ) ) {
+            wp_die( esc_html__( 'Du har ikke adgang til denne indstilling.', 'wp-message' ), '', array( 'response' => 403 ) );
+        }
+        check_admin_referer( $action );
+    }
+
+    private function posted_text( $name ) {
+        return isset( $_POST[ $name ] ) && is_string( $_POST[ $name ] ) ? wp_unslash( $_POST[ $name ] ) : '';
+    }
+
+    private function fail( $message ) {
+        wp_die( esc_html( $message ), esc_html__( 'Kunne ikke gemme', 'wp-message' ), array( 'response' => 400, 'back_link' => true ) );
+    }
+
+    private function redirect( $status ) {
+        wp_safe_redirect( add_query_arg( array( 'page' => 'wp-message', 'wpm_status' => $status ), admin_url( 'options-general.php' ) ) );
+        exit;
+    }
+
+    public function save_service() {
+        $this->guard( 'wpm_save_service' );
+        $params = array(
+            'title' => $this->posted_text( 'wpm_title' ),
+            'message' => $this->posted_text( 'wpm_message' ),
+            'visible' => isset( $_POST['wpm_visible'] ),
+        );
+        $local_date = $this->posted_text( 'wpm_date' );
+        if ( '' !== $local_date ) {
+            $date = DateTimeImmutable::createFromFormat( '!Y-m-d', $local_date, wp_timezone() );
+            if ( ! $date || $date->format( 'Y-m-d' ) !== $local_date ) {
+                $this->fail( __( 'Vælg en gyldig servicedato.', 'wp-message' ) );
+            }
+            $today = wp_date( 'Y-m-d' );
+            if ( $local_date > $today ) {
+                $this->fail( __( 'Servicedatoen må ikke ligge i fremtiden.', 'wp-message' ) );
+            }
+            $record = $this->service->record();
+            if ( ! empty( $record['serviced_at'] ) && wp_date( 'Y-m-d', strtotime( $record['serviced_at'] ) ) === $local_date ) {
+                // Editing the text must not change an existing precise timestamp.
+                $params['serviced_at'] = $record['serviced_at'];
+            } elseif ( $local_date !== $today ) {
+                // Historical date-only entries use the start of that local day.
+                $params['serviced_at'] = $date->format( 'Y-m-d\TH:i:sP' );
+            }
+            // New entries for today (or an empty date field) use the current time.
+        }
+        $brand = sanitize_text_field( $this->posted_text( 'wpm_brand' ) );
+        $brand_length = function_exists( 'mb_strlen' ) ? mb_strlen( $brand, 'UTF-8' ) : strlen( $brand );
+        if ( $brand_length > 80 ) {
+            $this->fail( __( 'Navnet er for langt. Brug højst 80 tegn.', 'wp-message' ) );
+        }
+        $result = $this->service->publish( $params );
+        if ( is_wp_error( $result ) ) {
+            $this->fail( $result->get_error_message() );
+        }
+        update_option( WPM_Service_Message::BRAND_OPTION, $brand, false );
+        $this->redirect( 'saved' );
+    }
+
+    public function save_key() {
+        $this->guard( 'wpm_save_key' );
+        if ( $this->service->has_config_key() ) {
+            $this->fail( __( 'Nøglen administreres i wp-config.php.', 'wp-message' ) );
+        }
+        if ( 'disable' === $this->posted_text( 'wpm_key_action' ) ) {
+            delete_option( WPM_Service_Message::KEY_OPTION );
+            if ( '' !== $this->service->key_hash() ) {
+                $this->fail( __( 'Endpointet kunne ikke deaktiveres. Prøv igen.', 'wp-message' ) );
+            }
+            $this->redirect( 'disabled' );
+        }
+        $key = $this->posted_text( 'wpm_key' );
+        if ( ! $this->service->valid_key( $key ) ) {
+            $this->fail( __( 'Nøglen skal være 32–256 ASCII-tegn uden mellemrum. Brug gerne den indbyggede generator.', 'wp-message' ) );
+        }
+        $hash = hash( 'sha256', $key );
+        $saved = update_option( WPM_Service_Message::KEY_OPTION, $hash, false );
+        if ( ! $saved && get_option( WPM_Service_Message::KEY_OPTION ) !== $hash ) {
+            $this->fail( __( 'Nøglen kunne ikke gemmes. Prøv igen.', 'wp-message' ) );
+        }
+        $this->redirect( 'key_saved' );
+    }
+
+    public function save_defaults() {
+        $this->guard( 'wpm_save_defaults' );
+        $result = $this->service->save_defaults( $this->posted_text( 'wpm_default_title' ), $this->posted_text( 'wpm_default_message' ) );
+        if ( is_wp_error( $result ) ) {
+            $this->fail( $result->get_error_message() );
+        }
+        $this->redirect( 'defaults_saved' );
+    }
+
+    public function delete_service() {
+        $this->guard( 'wpm_delete_service' );
+        $result = $this->service->delete_record( $this->posted_text( 'wpm_record_id' ) );
+        if ( is_wp_error( $result ) ) {
+            wp_die( esc_html( $result->get_error_message() ), esc_html__( 'Kunne ikke slette', 'wp-message' ), array( 'response' => $result->get_error_data()['status'], 'back_link' => true ) );
+        }
+        $this->redirect( 'deleted' );
+    }
+
+    public function save_github() {
+        $this->guard( 'wpm_save_github' );
+        if ( ! $this->updater->has_config_repo() ) {
+            $repo = trim( sanitize_text_field( $this->posted_text( 'wpm_github_repo' ) ) );
+            if ( '' === $repo ) {
+                delete_option( WPM_GitHub_Updater::REPO_OPTION );
+            } else {
+                if ( ! $this->updater->valid_repo( $repo ) ) {
+                    $this->fail( __( 'GitHub-repoet skal skrives som brugernavn/reponavn, fx pnt/wp-message.', 'wp-message' ) );
+                }
+                update_option( WPM_GitHub_Updater::REPO_OPTION, $repo, false );
+            }
+        }
+        if ( ! $this->updater->has_config_token() ) {
+            $token = trim( $this->posted_text( 'wpm_github_token' ) );
+            if ( isset( $_POST['wpm_github_token_remove'] ) ) {
+                delete_option( WPM_GitHub_Updater::TOKEN_OPTION );
+            } elseif ( '' !== $token ) {
+                if ( ! $this->updater->valid_token( $token ) ) {
+                    $this->fail( __( 'GitHub-tokenet ser ugyldigt ud. Indsæt et token uden mellemrum.', 'wp-message' ) );
+                }
+                update_option( WPM_GitHub_Updater::TOKEN_OPTION, $token, false );
+            }
+        }
+        delete_site_transient( WPM_GitHub_Updater::CACHE_KEY );
+        delete_site_transient( 'update_plugins' );
+        $this->redirect( 'github_saved' );
+    }
+}

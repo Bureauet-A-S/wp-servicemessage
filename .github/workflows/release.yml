@@ -1,0 +1,52 @@
+name: Release plugin zip
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Verify version matches tag
+        run: |
+          set -euo pipefail
+          VERSION=$(grep -m1 '^[[:space:]]*\*[[:space:]]*Version:' wp-message.php | sed -E 's/.*Version:[[:space:]]*([0-9A-Za-z._-]+).*/\1/')
+          TAG="${GITHUB_REF_NAME#v}"
+          if [ -z "$VERSION" ] || [ "$VERSION" != "$TAG" ]; then
+            echo "::error::Plugin version '$VERSION' does not match tag '$GITHUB_REF_NAME'."
+            exit 1
+          fi
+
+      - name: Build plugin zip
+        run: |
+          set -euo pipefail
+          rm -rf build wp-message.zip
+          mkdir -p build/wp-message
+          rsync -a \
+            --exclude='.git' \
+            --exclude='.github' \
+            --exclude='.gitignore' \
+            --exclude='.DS_Store' \
+            --exclude='build' \
+            --exclude='*.zip' \
+            --exclude='GUIDE.md' \
+            ./ build/wp-message/
+          cd build
+          zip -r ../wp-message.zip wp-message
+
+      - name: Create GitHub release with plugin zip
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh release create "$GITHUB_REF_NAME" wp-message.zip \
+            --title "Servicebesked ${GITHUB_REF_NAME}" \
+            --generate-notes
