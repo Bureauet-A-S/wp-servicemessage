@@ -188,6 +188,10 @@ final class WPSM_GitHub_Updater {
             'requires'     => WPSM_REQUIRES_WP,
             'tested'       => WPSM_TESTED_WP,
             'requires_php' => WPSM_REQUIRES_PHP,
+            'icons'        => array(
+                '1x' => $this->asset_url( 'icon.svg' ),
+                '2x' => $this->asset_url( 'icon.svg' ),
+            ),
         );
         unset( $transient->no_update[ $this->plugin ] );
         return $transient;

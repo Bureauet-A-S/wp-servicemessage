@@ -12,17 +12,17 @@ Repoet er offentligt: `Bureauet-A-S/wp-servicemessage`. Der kræves ingen GitHub
 
 ## Publicér en ny version
 
-1. Opdatér `Version:` i `wp-servicemessage.php`, `WPSM_VERSION` og `Stable tag` i `readme.txt` til fx `2.0.1`.
+1. Opdatér `Version:` i `wp-servicemessage.php`, `WPSM_VERSION` og `Stable tag` i `readme.txt` til fx `2.0.2`.
 2. Opdatér `Requires at least`, `Requires PHP` og `Tested up to` både i plugin-header/konstanter og `readme.txt` — CI kontrollerer at de stemmer.
 3. Tilføj ændringerne øverst i `== Changelog ==` i `readme.txt`.
 4. Commit, lav et tag og push:
 
 ```bash
 git add .
-git commit -m "Version 2.0.1"
-git tag v2.0.1
+git commit -m "Version 2.0.2"
+git tag v2.0.2
 git push
-git push origin v2.0.1
+git push origin v2.0.2
 ```
 
 Når tagget pushes, kører `.github/workflows/release.yml` automatisk:

@@ -4,7 +4,7 @@ Tags: maintenance, admin notice, service
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.0.0
+Stable tag: 2.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -32,6 +32,10 @@ Udviklet af Per Nielsen Tikær · https://bureauet.dk/ · pet@johnsen.dk
 4. Gem den første servicebesked.
 
 == Changelog ==
+
+= 2.0.1 =
+* Plugin-ikonet vises nu også i WordPress' opdateringsliste.
+* Indstillingssiden er ryddet op med enklere header, forhåndsvisning og én samlet boks uden trin-nummer og ekstra tekst.
 
 = 2.0.0 =
 * Pluginet opdateres nu fra et offentligt GitHub-repo uden opdateringsnøgle eller token.
