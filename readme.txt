@@ -4,7 +4,7 @@ Tags: maintenance, admin notice, service
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.0.2
+Stable tag: 2.0.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -32,6 +32,9 @@ Udviklet af Per Nielsen Tikær · https://bureauet.dk/ · pet@johnsen.dk
 4. Gem den første servicebesked.
 
 == Changelog ==
+
+= 2.0.3 =
+* Slette-teksterne nævner ikke længere afsenderen og beskriver nu kun, at servicebeskeden og servicedatoen slettes.
 
 = 2.0.2 =
 * Teksten ved sletning siger nu "Afsenderen bevares" i stedet for "Dit firmanavn bevares".
