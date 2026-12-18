@@ -47,6 +47,17 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
+          VERSION="${GITHUB_REF_NAME#v}"
+          NOTES_FILE="$RUNNER_TEMP/release-notes.md"
+          awk -v ver="$VERSION" '
+            $0 ~ "^= " ver " =$" { capture=1; next }
+            capture && /^= / { exit }
+            capture && /^== / { exit }
+            capture { print }
+          ' readme.txt > "$NOTES_FILE"
+          if [ ! -s "$NOTES_FILE" ]; then
+            printf '* Release %s\n' "$VERSION" > "$NOTES_FILE"
+          fi
           gh release create "$GITHUB_REF_NAME" wp-servicemessage.zip \
             --title "WP Service Message ${GITHUB_REF_NAME}" \
-            --generate-notes
+            --notes-file "$NOTES_FILE"

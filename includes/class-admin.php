@@ -107,6 +107,7 @@ final class WPSM_Admin {
         $github_repo_locked = $this->updater->has_config_repo();
         $github_token_locked = $this->updater->has_config_token();
         $github_release = null;
+        $github_changelog = '';
         $github_error = '';
         $github_is_default_repo = ! $github_repo_locked && WPSM_GitHub_Updater::DEFAULT_REPO === $github_repo;
         if ( '' !== $github_repo && ( $github_has_token || ! $github_is_default_repo || $github_token_locked ) ) {
@@ -115,6 +116,7 @@ final class WPSM_Admin {
                 $github_error = $release->get_error_message();
             } else {
                 $github_release = $release;
+                $github_changelog = $this->updater->format_notes( $release['notes'] );
             }
         }
         require __DIR__ . '/../views/settings.php';

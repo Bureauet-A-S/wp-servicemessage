@@ -8,6 +8,7 @@ final class WPSM_GitHub_Updater {
     const TOKEN_OPTION = 'wpsm_github_token';
     const CACHE_KEY = 'wpsm_github_release';
     const CACHE_TTL = 21600; // 6 hours.
+    const TESTED_UP_TO = '7.2';
 
     private $plugin;
     private $folder;
@@ -208,6 +209,7 @@ final class WPSM_GitHub_Updater {
             'url'          => $release['html_url'],
             'package'      => $release['package'],
             'requires'     => '6.2',
+            'tested'       => self::TESTED_UP_TO,
             'requires_php' => '7.4',
         );
         unset( $transient->no_update[ $this->plugin ] );
@@ -227,6 +229,57 @@ final class WPSM_GitHub_Updater {
         return WPSM_VERSION;
     }
 
+    private function asset_url( $file ) {
+        return plugins_url( 'assets/' . $file, WPSM_FILE );
+    }
+
+    /** Convert plain release notes or readme changelog bullets to safe HTML. */
+    public function format_notes( $notes ) {
+        $notes = trim( str_replace( array( "\r\n", "\r" ), "\n", (string) $notes ) );
+        if ( '' === $notes ) {
+            return '<p>' . esc_html__( 'Ingen ændringer registreret til denne version.', 'wp-servicemessage' ) . '</p>';
+        }
+        $html = '';
+        $in_list = false;
+        foreach ( explode( "\n", $notes ) as $line ) {
+            $line = trim( $line );
+            if ( '' === $line ) {
+                if ( $in_list ) {
+                    $html .= '</ul>';
+                    $in_list = false;
+                }
+                continue;
+            }
+            if ( preg_match( '/\A[*-]\s+(.+)\z/', $line, $match ) ) {
+                if ( ! $in_list ) {
+                    $html .= '<ul>';
+                    $in_list = true;
+                }
+                $html .= '<li>' . $this->format_inline_note( $match[1] ) . '</li>';
+                continue;
+            }
+            if ( $in_list ) {
+                $html .= '</ul>';
+                $in_list = false;
+            }
+            if ( preg_match( '/\A=+\s*(.+?)\s*=+\z/', $line, $match ) ) {
+                $html .= '<h4>' . esc_html( $match[1] ) . '</h4>';
+                continue;
+            }
+            $html .= '<p>' . $this->format_inline_note( $line ) . '</p>';
+        }
+        if ( $in_list ) {
+            $html .= '</ul>';
+        }
+        return $html;
+    }
+
+    private function format_inline_note( $text ) {
+        $text = esc_html( $text );
+        $text = preg_replace( '/`([^`]+)`/', '<code>$1</code>', $text );
+        return preg_replace( '/\*\*(.+?)\*\*/', '<strong>$1</strong>', $text );
+    }
+
     public function plugin_info( $result, $action, $args ) {
         if ( 'plugin_information' !== $action || ! is_object( $args ) || empty( $args->slug ) ) {
             return $result;
@@ -241,11 +294,15 @@ final class WPSM_GitHub_Updater {
         if ( is_wp_error( $release ) ) {
             return $result;
         }
-        $description = '<p>' . esc_html__( 'WP Service Message henter opdateringer fra GitHub. Nye versioner publiceres som releases i repoet.', 'wp-servicemessage' ) . '</p>';
+        $description = '<p><strong>' . esc_html__( 'WP Service Message', 'wp-servicemessage' ) . '</strong> ' . esc_html__( 'giver dine kunder et personligt servicekort efter login med en valgfri tekst, dato og dit firmanavn. Kortet kan lukkes indtil næste login.', 'wp-servicemessage' ) . '</p>';
+        $description .= '<ul>';
+        $description .= '<li>' . esc_html__( 'Ét samlet servicekort i WordPress-administrationen', 'wp-servicemessage' ) . '</li>';
+        $description .= '<li>' . esc_html__( 'Nøglebeskyttet REST-endpoint til automatisering og eksterne kald', 'wp-servicemessage' ) . '</li>';
+        $description .= '<li>' . esc_html__( 'Automatiske opdateringer fra GitHub Releases', 'wp-servicemessage' ) . '</li>';
+        $description .= '<li>' . esc_html__( 'Dansk brugerflade og indstillinger under Indstillinger → WP Service Message', 'wp-servicemessage' ) . '</li>';
+        $description .= '</ul>';
         $description .= '<p>' . esc_html__( 'Udviklet af', 'wp-servicemessage' ) . ' <a href="https://bureauet.dk/" target="_blank" rel="noopener noreferrer">Per Nielsen Tikær</a> · <a href="https://bureauet.dk/" target="_blank" rel="noopener noreferrer">bureauet.dk</a> · <a href="mailto:pet@johnsen.dk">pet@johnsen.dk</a></p>';
-        $changelog = '' !== $release['notes']
-            ? wpautop( esc_html( $release['notes'] ) )
-            : '<p>' . esc_html__( 'Ingen release-noter.', 'wp-servicemessage' ) . '</p>';
+        $screenshot = '<p><img class="screenshot" src="' . esc_url( $this->asset_url( 'screenshot-service-card.svg' ) ) . '" alt="' . esc_attr__( 'Servicekort og indstillinger i WordPress-administrationen', 'wp-servicemessage' ) . '"></p>';
         return (object) array(
             'name'              => __( 'WP Service Message', 'wp-servicemessage' ),
             'slug'              => $this->folder,
@@ -255,18 +312,22 @@ final class WPSM_GitHub_Updater {
             'download_link'     => $release['package'],
             'short_description' => __( 'Personlig servicebesked i WordPress-administrationen.', 'wp-servicemessage' ),
             'requires'          => '6.2',
+            'tested'            => self::TESTED_UP_TO,
             'requires_php'      => '7.4',
             'last_updated'      => $release['published_at'],
-            'banners'           => array(),
-            'icons'             => array(),
-            'rating'            => 0,
-            'num_ratings'       => 0,
-            'downloaded'        => 0,
-            'active_installs'   => 0,
-            'contributors'      => array(),
+            'external'          => true,
+            'banners'           => array(
+                'low'  => $this->asset_url( 'banner.svg' ),
+                'high' => $this->asset_url( 'banner.svg' ),
+            ),
+            'icons'             => array(
+                '1x' => $this->asset_url( 'icon.svg' ),
+                '2x' => $this->asset_url( 'icon.svg' ),
+            ),
             'sections'          => array(
                 'description' => $description,
-                'changelog'   => $changelog,
+                'screenshots' => $screenshot,
+                'changelog'   => $this->format_notes( $release['notes'] ),
             ),
         );
     }

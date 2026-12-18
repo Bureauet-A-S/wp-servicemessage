@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="772" height="434" viewBox="0 0 772 434" role="img" aria-label="Servicekort i WordPress-administrationen">
+  <defs>
+    <linearGradient id="card" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#173b32"/>
+      <stop offset="1" stop-color="#102d27"/>
+    </linearGradient>
+    <radialGradient id="shine" cx="92%" cy="0%" r="70%">
+      <stop offset="0" stop-color="#356c5c" stop-opacity="0.7"/>
+      <stop offset="1" stop-color="#356c5c" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="772" height="434" fill="#eef2ec"/>
+  <rect x="36" y="64" width="700" height="280" rx="18" fill="#172e2b" fill-opacity="0.07"/>
+  <rect x="36" y="56" width="700" height="280" rx="18" fill="url(#card)"/>
+  <rect x="36" y="56" width="700" height="280" rx="18" fill="url(#shine)"/>
+  <rect x="66" y="94" width="64" height="64" rx="18" fill="#ffffff" fill-opacity="0.07" stroke="#ffffff" stroke-opacity="0.2" stroke-width="1.5"/>
+  <g transform="translate(80.8 108.8) scale(2.2)" fill="none" stroke="#b8e3b7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m12 2 8 4v6c0 5-8 10-8 10S4 17 4 12V6l8-4Z" stroke-width="1.4"/>
+    <path d="m8.5 11.8 2.4 2.4 4.6-4.8" stroke-width="1.7"/>
+  </g>
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif">
+    <text x="152" y="112" fill="#c4e2c5" font-size="10.5" font-weight="600" letter-spacing="1.6">SERVICE GENNEMFØRT</text>
+    <text x="152" y="154" fill="#ffffff" font-size="28" font-weight="600" letter-spacing="-0.6">Hjemmesiden har fået service</text>
+    <text x="152" y="190" fill="#e0eae4" font-size="13.5">Jeg har udført service på din hjemmeside.</text>
+    <text x="152" y="211" fill="#e0eae4" font-size="13.5">Kontakt os gerne, hvis du har spørgsmål.</text>
+    <text x="152" y="286" fill="#a9c7ba" font-size="11.5">Udført af</text>
+    <text x="210" y="286" fill="#e6f1e8" font-size="11.5" font-weight="600">PNT</text>
+    <text x="246" y="286" fill="#a9c7ba" font-size="11.5">/</text>
+    <text x="266" y="286" fill="#a9c7ba" font-size="11.5">Seneste service</text>
+    <text x="369" y="286" fill="#e6f1e8" font-size="11.5">18. december 2026</text>
+  </g>
+  <g stroke="#d7e6dc" stroke-width="1.6" stroke-linecap="round" opacity="0.8">
+    <path d="m698 78 12 12M710 78l-12 12"/>
+  </g>
+  <rect x="36" y="358" width="700" height="48" rx="12" fill="#ffffff" stroke="#dce3dd" stroke-width="1"/>
+  <circle cx="64" cy="382" r="6" fill="#e3eedb"/>
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif">
+    <text x="82" y="386" fill="#46554e" font-size="12" font-weight="600">Indstillinger</text>
+    <text x="170" y="386" fill="#64736e" font-size="12">Servicenøgle · Opdateringsnøgle · Standardbesked</text>
+  </g>
+</svg>

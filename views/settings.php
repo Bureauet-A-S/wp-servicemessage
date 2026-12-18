@@ -109,6 +109,9 @@
                 <p class="wpsm-help wpsm-github-error"><strong>Kunne ikke hente release:</strong> <?php echo esc_html( $github_error ); ?></p>
             <?php elseif ( is_array( $github_release ) ) : ?>
                 <p class="wpsm-help wpsm-github-ok"><strong>Forbindelsen virker.</strong> Seneste release er <strong>v<?php echo esc_html( $github_release['version'] ); ?></strong><?php echo version_compare( $github_release['version'], WPSM_VERSION, '>' ) ? ' – klar til opdatering fra ' . esc_html( WPSM_VERSION ) . '.' : ' – du kører ' . esc_html( WPSM_VERSION ) . '.'; ?></p>
+                <?php if ( '' !== $github_changelog ) : ?>
+                    <details class="wpsm-changelog"><summary>Vis ændringer i v<?php echo esc_html( $github_release['version'] ); ?></summary><div class="wpsm-changelog-body"><?php echo wp_kses_post( $github_changelog ); ?></div></details>
+                <?php endif; ?>
             <?php elseif ( ! $github_has_token && ! $github_token_locked ) : ?>
                 <p class="wpsm-help">Indsæt en opdateringsnøgle for at aktivere automatiske opdateringer.</p>
             <?php endif; ?>
