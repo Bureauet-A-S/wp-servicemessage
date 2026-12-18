@@ -224,16 +224,24 @@ final class WPM_GitHub_Updater {
             ? wpautop( esc_html( $release['notes'] ) )
             : '<p>' . esc_html__( 'Ingen release-noter.', 'wp-message' ) . '</p>';
         return (object) array(
-            'name'          => __( 'Servicebesked', 'wp-message' ),
-            'slug'          => $this->folder,
-            'version'       => $release['version'],
-            'author'        => 'Per Nielsen Tikær',
-            'homepage'      => $release['html_url'],
-            'download_link' => $release['package'],
-            'requires'      => '6.2',
-            'requires_php'  => '7.4',
-            'last_updated'  => $release['published_at'],
-            'sections'      => array(
+            'name'              => __( 'Servicebesked', 'wp-message' ),
+            'slug'              => $this->folder,
+            'version'           => $release['version'],
+            'author'            => 'Per Nielsen Tikær',
+            'homepage'          => $release['html_url'],
+            'download_link'     => $release['package'],
+            'short_description' => __( 'Personlig servicebesked i WordPress-administrationen.', 'wp-message' ),
+            'requires'          => '6.2',
+            'requires_php'      => '7.4',
+            'last_updated'      => $release['published_at'],
+            'banners'           => array(),
+            'icons'             => array(),
+            'rating'            => 0,
+            'num_ratings'       => 0,
+            'downloaded'        => 0,
+            'active_installs'   => 0,
+            'contributors'      => array(),
+            'sections'          => array(
                 'description' => $description,
                 'changelog'   => $changelog,
             ),
@@ -356,14 +364,17 @@ final class WPM_GitHub_Updater {
         if ( ! $this->valid_repo( $repo ) ) {
             return '';
         }
+        // GitHub owner and repository names are case-insensitive.
+        $path = strtolower( $parts['path'] );
+        $repo = strtolower( $repo );
         if ( 'api.github.com' === $parts['host'] ) {
             $releases = '/repos/' . $repo . '/releases/';
             $zipball = '/repos/' . $repo . '/zipball/';
-            if ( 0 !== strpos( $parts['path'], $releases ) && 0 !== strpos( $parts['path'], $zipball ) ) {
+            if ( 0 !== strpos( $path, $releases ) && 0 !== strpos( $path, $zipball ) ) {
                 return '';
             }
         } elseif ( 'github.com' === $parts['host'] ) {
-            if ( 0 !== strpos( $parts['path'], '/' . $repo . '/releases/download/' ) ) {
+            if ( 0 !== strpos( $path, '/' . $repo . '/releases/download/' ) ) {
                 return '';
             }
         } else {

@@ -60,6 +60,8 @@ Når tagget pushes, kører workflowen `.github/workflows/release.yml` automatisk
 
 Workflowen bruger GitHubs indbyggede `GITHUB_TOKEN`, så du behøver ikke oprette secrets i repoet.
 
+Ved manuel installation (første gang eller på en side uden GitHub-updateren) skal du hente den vedhæftede `wp-message.zip` fra releasen — ikke "Source code (zip)".
+
 ## 4. Test opdateringen
 
 På WordPress-siden: **Dashboard → Opdateringer → Tjek igen** (eller linket **Tjek for opdateringer** under Indstillinger → Servicebesked).
