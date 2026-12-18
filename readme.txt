@@ -4,7 +4,7 @@ Tags: maintenance, admin notice, service
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.2.4
+Stable tag: 1.2.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -36,6 +36,10 @@ Udviklet af Per Nielsen Tikær · https://bureauet.dk/ · pet@johnsen.dk
 4. Gem din servicenøgle og den første servicebesked.
 
 == Changelog ==
+
+= 1.2.5 =
+* Rydder nu selv en forældet opdateringspost væk fra WordPress' opdateringstransient, hvis den viser samme eller ældre version end den installerede.
+* Viser en advarsel i admin, hvis plugin-filernes version og den kørende PHP-kode ikke matcher (typisk cachet OPcache).
 
 = 1.2.4 =
 * Pænere plugin-info med banner, ikon og skærmbillede.

@@ -15,6 +15,7 @@ final class WPSM_Admin {
         add_action( 'admin_menu', array( $this, 'menu' ) );
         add_action( 'admin_enqueue_scripts', array( $this, 'assets' ) );
         add_action( 'admin_notices', array( $this, 'notice' ) );
+        add_action( 'admin_notices', array( $this, 'version_mismatch_notice' ) );
         add_action( 'wp_ajax_wpsm_dismiss', array( $this, 'dismiss' ) );
         add_action( 'admin_post_wpsm_save_service', array( $this, 'save_service' ) );
         add_action( 'admin_post_wpsm_save_defaults', array( $this, 'save_defaults' ) );
@@ -56,6 +57,21 @@ final class WPSM_Admin {
         echo '<div class="notice wpsm-notice">';
         $this->card( $this->service->record(), true );
         echo '</div>';
+    }
+
+    public function version_mismatch_notice() {
+        if ( is_network_admin() || ! current_user_can( 'update_plugins' ) ) {
+            return;
+        }
+        $file_version = $this->updater->installed_version();
+        if ( '' === $file_version || ! version_compare( $file_version, WPSM_VERSION, '!=' ) ) {
+            return;
+        }
+        echo '<div class="notice notice-warning"><p>' . sprintf(
+            esc_html__( 'WP Service Message: plugin-filerne er version %1$s, men den kørende PHP-kode er version %2$s. Genindlæs PHP/OPcache, så den nye version bliver aktiv.', 'wp-servicemessage' ),
+            esc_html( $file_version ),
+            esc_html( WPSM_VERSION )
+        ) . '</p></div>';
     }
 
     public function card( $record, $dismissible = false ) {

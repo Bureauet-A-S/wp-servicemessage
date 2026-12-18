@@ -26,6 +26,29 @@ final class WPSM_GitHub_Updater {
         add_filter( 'plugins_api', array( $this, 'plugin_info' ), 20, 3 );
         add_filter( 'upgrader_source_selection', array( $this, 'fix_source_dir' ), 20, 4 );
         add_filter( 'upgrader_pre_download', array( $this, 'download_package' ), 20, 3 );
+        add_action( 'admin_init', array( $this, 'clean_stale_update' ), 20 );
+        add_action( 'load-plugins.php', array( $this, 'clean_stale_update' ), 20 );
+        add_action( 'load-update-core.php', array( $this, 'clean_stale_update' ), 20 );
+    }
+
+    /** Remove an update entry that is not newer than the installed plugin file. */
+    public function clean_stale_update() {
+        if ( ! current_user_can( 'update_plugins' ) ) {
+            return;
+        }
+        $transient = get_site_transient( 'update_plugins' );
+        if ( ! is_object( $transient ) || empty( $transient->response ) || ! is_array( $transient->response ) ) {
+            return;
+        }
+        if ( empty( $transient->response[ $this->plugin ] ) ) {
+            return;
+        }
+        $item = $transient->response[ $this->plugin ];
+        $version = is_object( $item ) && ! empty( $item->new_version ) ? (string) $item->new_version : '';
+        if ( '' !== $version && version_compare( $version, $this->installed_version(), '<=' ) ) {
+            unset( $transient->response[ $this->plugin ] );
+            set_site_transient( 'update_plugins', $transient );
+        }
     }
 
     public function repo() {
@@ -216,7 +239,7 @@ final class WPSM_GitHub_Updater {
         return $transient;
     }
 
-    private function installed_version() {
+    public function installed_version() {
         // Read the plugin header from disk so a stale PHP OPcache cannot trigger
         // the same update again after the files have been replaced.
         $file = WP_PLUGIN_DIR . '/' . $this->plugin;
