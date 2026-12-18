@@ -5,7 +5,7 @@
         <span class="wpsm-status <?php echo $has_key ? 'wpsm-status-ready' : ''; ?>"><span aria-hidden="true">●</span> <?php echo $has_key ? 'Endpoint klar' : 'Endpoint ikke aktiveret'; ?></span>
     </div>
     <?php
-    $statuses = array( 'saved' => 'Servicebeskeden er gemt.', 'key_saved' => 'Servicenøglen er gemt. En eventuel tidligere nøgle virker ikke længere.', 'disabled' => 'Endpointet er deaktiveret. Servicebeskeden er bevaret.', 'defaults_saved' => 'Standardbeskeden er gemt og bruges ved næste service. Den aktuelle besked er uændret.', 'deleted' => 'Den aktuelle servicebesked og servicedato er slettet. Din nøgle, dit firmanavn og din standardbesked er bevaret.', 'github_saved' => 'GitHub-indstillinger gemt. WordPress henter nye versioner fra repoet ved næste opdateringstjek.' );
+    $statuses = array( 'saved' => 'Servicebeskeden er gemt.', 'key_saved' => 'Servicenøglen er gemt. En eventuel tidligere nøgle virker ikke længere.', 'disabled' => 'Endpointet er deaktiveret. Servicebeskeden er bevaret.', 'defaults_saved' => 'Standardbeskeden er gemt og bruges ved næste service. Den aktuelle besked er uændret.', 'deleted' => 'Den aktuelle servicebesked og servicedato er slettet. Din nøgle, dit firmanavn og din standardbesked er bevaret.', 'github_saved' => 'Opdateringsnøglen er gemt. WordPress henter nye versioner fra GitHub ved næste opdateringstjek.' );
     $status = isset( $_GET['wpsm_status'] ) && is_string( $_GET['wpsm_status'] ) ? sanitize_key( $_GET['wpsm_status'] ) : '';
     if ( isset( $statuses[ $status ] ) ) : ?>
         <div class="notice notice-success is-dismissible"><p><?php echo esc_html( $statuses[ $status ] ); ?></p></div>
@@ -88,41 +88,28 @@
         </div>
     </div>
     <section class="wpsm-panel wpsm-update-panel">
-        <div class="wpsm-panel-heading"><span class="wpsm-step">05</span><div><h2>Opdateringer fra GitHub</h2><p>Nye versioner hentes automatisk fra dit private GitHub-repo.</p></div></div>
+        <div class="wpsm-panel-heading"><span class="wpsm-step">05</span><div><h2>Opdateringsnøgle</h2><p>Indsæt din GitHub-nøgle, så henter WP Service Message nye versioner automatisk.</p></div></div>
         <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" autocomplete="off">
             <input type="hidden" name="action" value="wpsm_save_github">
             <?php wp_nonce_field( 'wpsm_save_github' ); ?>
-            <div class="wpsm-update-grid">
-                <div>
-                    <label class="wpsm-label" for="wpsm-github-repo">GitHub-repo</label>
-                    <?php if ( $github_repo_locked ) : ?>
-                        <p class="wpsm-help"><code><?php echo esc_html( '' !== $github_repo ? $github_repo : 'Ikke sat' ); ?></code></p>
-                        <p class="wpsm-help">Styres af <code>WPSM_GITHUB_REPO</code> i <code>wp-config.php</code>.</p>
-                    <?php else : ?>
-                        <input class="wpsm-input wpsm-mono" id="wpsm-github-repo" name="wpsm_github_repo" value="<?php echo esc_attr( $github_repo ); ?>" placeholder="organisation/wp-servicemessage" spellcheck="false">
-                        <p class="wpsm-help">Skriv som <code>organisation/reponavn</code>, fx <code>Bureauet-A-S/wp-servicemessage</code>.</p>
-                    <?php endif; ?>
-                </div>
-                <div>
-                    <label class="wpsm-label" for="wpsm-github-token">GitHub-token <span>kun private repo</span></label>
-                    <?php if ( $github_token_locked ) : ?>
-                        <p class="wpsm-help">Token styres af <code>WPSM_GITHUB_TOKEN</code> i <code>wp-config.php</code>. <?php echo $github_has_token ? 'Den er sat.' : 'Den mangler.'; ?></p>
-                    <?php else : ?>
-                        <input class="wpsm-input wpsm-mono" type="password" id="wpsm-github-token" name="wpsm_github_token" maxlength="512" autocomplete="new-password" spellcheck="false" placeholder="<?php echo $github_has_token ? esc_attr__( 'Token gemt – lad feltet være tomt for at beholde', 'wp-servicemessage' ) : 'github_pat_…'; ?>">
-                        <p class="wpsm-help">Fine-grained token med <code>Contents: Read</code> til repoet. Gemmes i databasen, eller brug <code>WPSM_GITHUB_TOKEN</code> i <code>wp-config.php</code>.</p>
-                        <?php if ( $github_has_token ) : ?>
-                            <label class="wpsm-toggle wpsm-token-remove"><input type="checkbox" name="wpsm_github_token_remove" value="1"><span>Fjern det gemte token</span></label>
-                        <?php endif; ?>
-                    <?php endif; ?>
-                </div>
-            </div>
-            <div class="wpsm-key-buttons"><button type="submit" class="button wpsm-secondary">Gem GitHub-indstillinger</button><a class="wpsm-text-button" href="<?php echo esc_url( admin_url( 'update-core.php?force-check=1' ) ); ?>">Tjek for opdateringer <span aria-hidden="true">↗</span></a></div>
-            <?php if ( '' !== $github_repo ) : ?>
-                <?php if ( '' !== $github_error ) : ?>
-                    <p class="wpsm-help wpsm-github-error"><strong>Kunne ikke hente release:</strong> <?php echo esc_html( $github_error ); ?></p>
-                <?php elseif ( is_array( $github_release ) ) : ?>
-                    <p class="wpsm-help wpsm-github-ok"><strong>Forbindelsen virker.</strong> Seneste release er <strong>v<?php echo esc_html( $github_release['version'] ); ?></strong><?php echo version_compare( $github_release['version'], WPSM_VERSION, '>' ) ? ' – klar til opdatering fra ' . esc_html( WPSM_VERSION ) . '.' : ' – du kører ' . esc_html( WPSM_VERSION ) . '.'; ?></p>
+            <label class="wpsm-label" for="wpsm-github-token">Opdateringsnøgle <span>GitHub-token</span></label>
+            <?php if ( $github_token_locked ) : ?>
+                <p class="wpsm-help">Opdateringsnøglen styres af <code>WPSM_GITHUB_TOKEN</code> i <code>wp-config.php</code>. <?php echo $github_has_token ? 'Den er sat.' : 'Den mangler.'; ?></p>
+            <?php else : ?>
+                <input class="wpsm-input wpsm-mono" type="password" id="wpsm-github-token" name="wpsm_github_token" maxlength="512" autocomplete="new-password" spellcheck="false" placeholder="<?php echo $github_has_token ? esc_attr__( 'Nøgle gemt – lad feltet være tomt for at beholde', 'wp-servicemessage' ) : 'github_pat_…'; ?>">
+                <p class="wpsm-help">Fine-grained GitHub-token med <code>Contents: Read</code> til repoet <code><?php echo esc_html( $github_repo ); ?></code>. Kun nødvendig for private repoer. Gemmes i databasen, eller brug <code>WPSM_GITHUB_TOKEN</code> i <code>wp-config.php</code>.</p>
+                <?php if ( $github_has_token ) : ?>
+                    <label class="wpsm-toggle wpsm-token-remove"><input type="checkbox" name="wpsm_github_token_remove" value="1"><span>Fjern den gemte opdateringsnøgle</span></label>
                 <?php endif; ?>
+            <?php endif; ?>
+            <p class="wpsm-help">Repo: <code><?php echo esc_html( $github_repo ); ?></code><?php echo $github_repo_locked ? ' (styres af <code>WPSM_GITHUB_REPO</code> i <code>wp-config.php</code>)' : ''; ?></p>
+            <div class="wpsm-key-buttons"><button type="submit" class="button wpsm-secondary">Gem opdateringsnøgle</button><a class="wpsm-text-button" href="<?php echo esc_url( admin_url( 'update-core.php?force-check=1' ) ); ?>">Tjek for opdateringer <span aria-hidden="true">↗</span></a></div>
+            <?php if ( '' !== $github_error ) : ?>
+                <p class="wpsm-help wpsm-github-error"><strong>Kunne ikke hente release:</strong> <?php echo esc_html( $github_error ); ?></p>
+            <?php elseif ( is_array( $github_release ) ) : ?>
+                <p class="wpsm-help wpsm-github-ok"><strong>Forbindelsen virker.</strong> Seneste release er <strong>v<?php echo esc_html( $github_release['version'] ); ?></strong><?php echo version_compare( $github_release['version'], WPSM_VERSION, '>' ) ? ' – klar til opdatering fra ' . esc_html( WPSM_VERSION ) . '.' : ' – du kører ' . esc_html( WPSM_VERSION ) . '.'; ?></p>
+            <?php elseif ( ! $github_has_token && ! $github_token_locked ) : ?>
+                <p class="wpsm-help">Indsæt en opdateringsnøgle for at aktivere automatiske opdateringer.</p>
             <?php endif; ?>
         </form>
     </section>

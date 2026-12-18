@@ -3,6 +3,7 @@
 defined( 'ABSPATH' ) || exit;
 
 final class WPSM_GitHub_Updater {
+    const DEFAULT_REPO = 'Bureauet-A-S/wp-servicemessage';
     const REPO_OPTION = 'wpsm_github_repo';
     const TOKEN_OPTION = 'wpsm_github_token';
     const CACHE_KEY = 'wpsm_github_release';
@@ -33,7 +34,8 @@ final class WPSM_GitHub_Updater {
                 return is_string( $repo ) ? trim( $repo ) : '';
             }
         }
-        return trim( (string) get_option( self::REPO_OPTION, '' ) );
+        $saved = trim( (string) get_option( self::REPO_OPTION, '' ) );
+        return '' !== $saved ? $saved : self::DEFAULT_REPO;
     }
 
     public function token() {

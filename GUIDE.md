@@ -4,7 +4,7 @@ Plugin: **WP Service Message** (`wp-servicemessage`)
 
 WP Service Message kan selv hente nye versioner fra GitHub Releases. Det virker med både offentlige og private repoer.
 
-Vigtigt: Selve opdateringskoden skal være installeret én gang. Sider, der kører en ældre version uden GitHub-updateren, skal altså have version 1.2.0 eller nyere installeret manuelt én gang. Derefter kan alle kommende versioner komme via GitHub.
+Vigtigt: Selve opdateringskoden skal være installeret én gang. Sider, der kører en ældre version uden GitHub-updateren, skal altså have version 1.2.1 eller nyere installeret manuelt én gang. Derefter kan alle kommende versioner komme via GitHub.
 
 Ved opgradering fra den gamle `wp-message`-version: Deaktivér og slet det gamle plugin (Servicebesked), og installér derefter `wp-servicemessage.zip`. Eksisterende indstillinger, nøgle, servicebesked og GitHub-indstillinger overføres automatisk fra de gamle `wpm_*`-indstillinger.
 
@@ -29,31 +29,34 @@ GitHub → **Settings → Developer settings → Personal access tokens → Fine
 - **Permissions:** Contents → **Read-only**
 - Kopiér tokenet (`github_pat_...`). Det vises kun én gang.
 
-Tokenet skal aldrig i git. Vælg én af disse to måder at give WordPress det:
+Tokenet skal aldrig i git. Det sættes nemmest direkte i plugin'et:
 
-### Anbefalet: wp-config.php
+### Anbefalet: i WordPress-admin
+
+Gå til **Indstillinger → WP Service Message → Opdateringsnøgle**, indsæt tokenet i feltet **Opdateringsnøgle**, og tryk **Gem opdateringsnøgle**.
+
+Repoet er fastlagt til `Bureauet-A-S/wp-servicemessage`, så du behøver kun at indsætte selve nøglen. Nøglen gemmes i databasen (kun administratorer kan se indstillingssiden).
+
+### Alternativ: wp-config.php
 
 ```php
-define( 'WPSM_GITHUB_REPO', 'Bureauet-A-S/wp-servicemessage' );
 define( 'WPSM_GITHUB_TOKEN', 'github_pat_DIT_TOKEN' );
 ```
 
-### Eller via WordPress-admin
-
-Indstillinger → WP Service Message → **Opdateringer fra GitHub**. Indtast repo og token og tryk **Gem GitHub-indstillinger**. Tokenet gemmes i databasen (kun administratorer kan se indstillingssiden).
+Du kan også overskrive repoet med `define( 'WPSM_GITHUB_REPO', 'Bureauet-A-S/wp-servicemessage' );`.
 
 ## 3. Publicér en ny version
 
-1. Opdatér `Version:` i `wp-servicemessage.php` og `WPSM_VERSION` til fx `1.2.1`.
+1. Opdatér `Version:` i `wp-servicemessage.php` og `WPSM_VERSION` til fx `1.2.2`.
 2. Opdatér `Stable tag` og tilføj ændringerne i `readme.txt`.
 3. Commit, lav et tag og push tagget:
 
 ```bash
 git add .
-git commit -m "Version 1.2.1"
-git tag v1.2.1
+git commit -m "Version 1.2.2"
+git tag v1.2.2
 git push
-git push origin v1.2.1
+git push origin v1.2.2
 ```
 
 Når tagget pushes, kører workflowen `.github/workflows/release.yml` automatisk:
@@ -72,7 +75,7 @@ På WordPress-siden: **Dashboard → Opdateringer → Tjek igen** (eller linket 
 
 WordPress sammenligner releasen med den installerede version og viser en alm. opdatering, når release-versionen er højere. Pluginet bruger samme opdateringsmekanisme som WordPress.org, så både manuel opdatering og auto-opdatering virker.
 
-Ved første opsætning: Installér 1.2.0 manuelt på siden (også selvom den kører den gamle 1.1.5), og tag derefter fx `v1.2.1` for at teste, at WordPress finder opdateringen.
+Ved første opsætning: Installér 1.2.1 manuelt på siden (også selvom den kører den gamle 1.1.5), og tag derefter fx `v1.2.2` for at teste, at WordPress finder opdateringen.
 
 ## Fejlfinding
 

@@ -66,7 +66,6 @@
 .wpsm-code pre { margin: 0; padding: 35px 14px 16px; color: #445840; font: 10px/1.9 ui-monospace, SFMono-Regular, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
 .wpsm-code button { position: absolute; top: 8px; right: 9px; border: 0; background: none; color: #576e4b; font: inherit; font-size: 10px; cursor: pointer; text-decoration: underline; }
 .wpsm-update-panel { margin-top: 22px; }
-.wpsm-update-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 22px; }
 .wpsm-github-ok { color: #346443; }
 .wpsm-github-error { color: #9c3535; }
 .wpsm-token-remove { margin: 10px 0 0; }
@@ -74,5 +73,5 @@
 .wpsm-page-footer { display: flex; gap: 12px; flex-wrap: wrap; margin: 24px 0 0; font-size: 10px; color: #768170; }
 @media (min-width: 1600px) { .wpsm-settings { margin-left: auto; margin-right: auto; padding-right: 28px; } }
 @media (max-width: 1080px) { .wpsm-settings-grid { grid-template-columns: 1fr; } .wpsm-side-panels { grid-template-columns: 1fr 1fr; align-items: start; } }
-@media (max-width: 700px) { .wpsm-settings { padding: 18px 0 10px; } .wpsm-side-panels { grid-template-columns: 1fr; } .wpsm-update-grid { grid-template-columns: 1fr; } .wpsm-panel { padding: 20px; } .wpsm-card { padding: 24px 22px; gap: 14px; } .wpsm-card-mark { flex-basis: 38px; height: 38px; border-radius: 11px; } .wpsm-card-mark svg { width: 23px; } .wpsm-card h2 { font-size: 21px; } .wpsm-card .wpsm-message { font-size: 13px; } .wpsm-card-footer { display: grid; gap: 5px; margin-top: 18px; } .wpsm-card-divider { display: none; } .wpsm-notice.notice { margin-right: 10px; } .wpsm-settings h1 { font-size: 28px; } }
+@media (max-width: 700px) { .wpsm-settings { padding: 18px 0 10px; } .wpsm-side-panels { grid-template-columns: 1fr; } .wpsm-panel { padding: 20px; } .wpsm-card { padding: 24px 22px; gap: 14px; } .wpsm-card-mark { flex-basis: 38px; height: 38px; border-radius: 11px; } .wpsm-card-mark svg { width: 23px; } .wpsm-card h2 { font-size: 21px; } .wpsm-card .wpsm-message { font-size: 13px; } .wpsm-card-footer { display: grid; gap: 5px; margin-top: 18px; } .wpsm-card-divider { display: none; } .wpsm-notice.notice { margin-right: 10px; } .wpsm-settings h1 { font-size: 28px; } }
 @media (max-width: 400px) { .wpsm-card-mark { display: none; } }

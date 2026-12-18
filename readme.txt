@@ -3,7 +3,7 @@ Contributors: pernielsentikaer
 Tags: maintenance, admin notice, service
 Requires at least: 6.2
 Requires PHP: 7.4
-Stable tag: 1.2.0
+Stable tag: 1.2.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -23,7 +23,7 @@ Nøglen skal være 32–256 ASCII-tegn uden mellemrum. Den indbyggede generator 
 
 Kræver HTTPS (undtagen WP_ENVIRONMENT_TYPE=local). Ingen e-mails, eksterne tjenester eller frontend-visning. Indstillinger og servicebeskeden bevares ved deaktivering og sletning af pluginet. På multisite konfigureres hver side separat.
 
-Pluginet kan opdatere sig selv fra et offentligt eller privat GitHub-repo via GitHub-releases. Angiv repo og et fine-grained token med Contents: Read under Indstillinger > WP Service Message, eller definér WPSM_GITHUB_REPO og WPSM_GITHUB_TOKEN i wp-config.php. De gamle WPM_GITHUB_REPO og WPM_GITHUB_TOKEN virker også.
+Pluginet kan opdatere sig selv fra et offentligt eller privat GitHub-repo via GitHub-releases. Indsæt en opdateringsnøgle (fine-grained GitHub-token med Contents: Read) under Indstillinger > WP Service Message > Opdateringsnøgle. Repoet er fastlagt til Bureauet-A-S/wp-servicemessage, men kan overskrives med WPSM_GITHUB_REPO. Nøglen kan også sættes med WPSM_GITHUB_TOKEN i wp-config.php; de gamle WPM_GITHUB_REPO og WPM_GITHUB_TOKEN virker også.
 
 Udviklet af Per Nielsen Tikær · https://bureauet.dk/ · pet@johnsen.dk
 
@@ -35,6 +35,10 @@ Udviklet af Per Nielsen Tikær · https://bureauet.dk/ · pet@johnsen.dk
 4. Gem din servicenøgle og den første servicebesked.
 
 == Changelog ==
+
+= 1.2.1 =
+* GitHub-token sættes nu som en enkelt opdateringsnøgle under Indstillinger > WP Service Message.
+* Repoet er fastlagt til Bureauet-A-S/wp-servicemessage og kan fortsat overskrives med WPSM_GITHUB_REPO.
 
 = 1.2.0 =
 * Pluginet hedder nu WP Service Message og bruger mappen og text domain wp-servicemessage.

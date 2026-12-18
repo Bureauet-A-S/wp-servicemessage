@@ -108,7 +108,8 @@ final class WPSM_Admin {
         $github_token_locked = $this->updater->has_config_token();
         $github_release = null;
         $github_error = '';
-        if ( '' !== $github_repo ) {
+        $github_is_default_repo = ! $github_repo_locked && WPSM_GitHub_Updater::DEFAULT_REPO === $github_repo;
+        if ( '' !== $github_repo && ( $github_has_token || ! $github_is_default_repo || $github_token_locked ) ) {
             $release = $this->updater->latest_release();
             if ( is_wp_error( $release ) ) {
                 $github_error = $release->get_error_message();
@@ -226,24 +227,13 @@ final class WPSM_Admin {
 
     public function save_github() {
         $this->guard( 'wpsm_save_github' );
-        if ( ! $this->updater->has_config_repo() ) {
-            $repo = trim( sanitize_text_field( $this->posted_text( 'wpsm_github_repo' ) ) );
-            if ( '' === $repo ) {
-                delete_option( WPSM_GitHub_Updater::REPO_OPTION );
-            } else {
-                if ( ! $this->updater->valid_repo( $repo ) ) {
-                    $this->fail( __( 'GitHub-repoet skal skrives som organisation/reponavn, fx Bureauet-A-S/wp-servicemessage.', 'wp-servicemessage' ) );
-                }
-                update_option( WPSM_GitHub_Updater::REPO_OPTION, $repo, false );
-            }
-        }
         if ( ! $this->updater->has_config_token() ) {
             $token = trim( $this->posted_text( 'wpsm_github_token' ) );
             if ( isset( $_POST['wpsm_github_token_remove'] ) ) {
                 delete_option( WPSM_GitHub_Updater::TOKEN_OPTION );
             } elseif ( '' !== $token ) {
                 if ( ! $this->updater->valid_token( $token ) ) {
-                    $this->fail( __( 'GitHub-tokenet ser ugyldigt ud. Indsæt et token uden mellemrum.', 'wp-servicemessage' ) );
+                    $this->fail( __( 'Opdateringsnøglen ser ugyldig ud. Indsæt et GitHub-token uden mellemrum.', 'wp-servicemessage' ) );
                 }
                 update_option( WPSM_GitHub_Updater::TOKEN_OPTION, $token, false );
             }
